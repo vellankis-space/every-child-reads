@@ -1,0 +1,98 @@
+# Reading ladder shared by both languages (NIPUN Bharat / ASER style).
+# Single source of truth for level order, scoring mode, colours and pass criteria.
+# Threshold values are initial seeds derived from NIPUN Bharat Lakshyas; CONFIRM WITH SCERT before Pilot.
+version: "2026.11.1"
+
+ladder: [beginner, letter, word, sentence, paragraph, story]
+
+levels:
+  beginner:
+    order: 0
+    mode: null
+    color: "#94A3B8"
+    label: { te: "ప్రారంభ", en: "Beginner" }
+    label_en_ladder: "Beginner"
+    description:
+      te: "ఇంకా అక్షరాలు గుర్తించలేరు."
+      en: "Cannot yet recognise letters."
+  letter:
+    order: 1
+    mode: item_check
+    color: "#F87171"
+    label: { te: "అక్షరం", en: "Letter" }
+    label_en_ladder: "Letters"
+    description:
+      te: "అక్షరాలను గుర్తించి చదవగలరు."
+      en: "Recognises and reads individual letters."
+  word:
+    order: 2
+    mode: word_list
+    color: "#F59E0B"
+    label: { te: "పదం", en: "Word" }
+    label_en_ladder: "CVC words"
+    description:
+      te: "సాధారణ పదాలను చదవగలరు."
+      en: "Reads simple words."
+  sentence:
+    order: 3
+    mode: oral_reading
+    color: "#84CC16"
+    label: { te: "వాక్యం", en: "Sentence" }
+    label_en_ladder: "Sentences"
+    description:
+      te: "చిన్న వాక్యాలను చదవగలరు."
+      en: "Reads short sentences."
+  paragraph:
+    order: 4
+    mode: oral_reading
+    color: "#14B8A6"
+    label: { te: "పేరా", en: "Paragraph" }
+    label_en_ladder: "Paragraph"
+    description:
+      te: "1వ తరగతి స్థాయి పేరాను చదవగలరు."
+      en: "Reads a Class 1 level paragraph."
+  story:
+    order: 5
+    mode: oral_reading
+    color: "#22C55E"
+    label: { te: "కథ", en: "Story" }
+    label_en_ladder: "Story"
+    description:
+      te: "2వ తరగతి స్థాయి కథను ధారాళంగా చదవగలరు."
+      en: "Reads a Class 2 level story fluently."
+
+# Criteria for *passing* the passage attempted at a level. accuracy = correct / attempted.
+# wcpm applies to oral_reading modes only.
+pass_criteria:
+  te:
+    letter: { accuracy_min: 0.80 }
+    word: { accuracy_min: 0.80 }
+    sentence: { accuracy_min: 0.85, wcpm_min: 20 }
+    paragraph: { accuracy_min: 0.90, wcpm_min: 35 }
+    story: { accuracy_min: 0.92, wcpm_min: 45 }
+  en:
+    letter: { accuracy_min: 0.80 }
+    word: { accuracy_min: 0.80 }
+    sentence: { accuracy_min: 0.85, wcpm_min: 25 }
+    paragraph: { accuracy_min: 0.90, wcpm_min: 40 }
+    story: { accuracy_min: 0.92, wcpm_min: 55 }
+
+# Expected level by end of each class (drives "% children at grade level").
+grade_expectations:
+  1: word
+  2: paragraph
+  3: story
+  4: story
+  5: story
+
+# Word-mark thresholds used by scoring/merge.py. Calibrate on consented child recordings (Phase 2, T8).
+scoring:
+  align_read_min: 0.50        # alignment confidence >= this is strong evidence the word was read
+  align_weak_max: 0.20        # below this the aligner found (almost) nothing for the word
+  sim_read_min: 0.85          # ASR similarity >= this counts as read
+  sim_mispronounced_min: 0.55 # [sim_mispronounced_min, sim_read_min) -> mispronounced; below -> substituted
+  prefix_tail_tolerance: 2    # reference words after the last ASR match we still try to align
+  quality:
+    min_mean_align_score: 0.18  # below -> needs_rerecord
+    min_rms: 0.004              # below -> silence
+    min_read_seconds: 1.0

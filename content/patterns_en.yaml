@@ -1,0 +1,62 @@
+# Recurring error-pattern buckets for English (Indian-English early readers).
+version: "2026.11.1"
+min_count: 2
+patterns:
+  - id: blends
+    detector: en_blend
+    drill_key: blends
+    label: { te: "హల్లు కలయికలు (bl, st…)", en: "Consonant blends" }
+    description:
+      te: "రెండు హల్లులు కలిసి వచ్చే పదాలను చదవడంలో ఇబ్బంది."
+      en: "Trouble with initial/final consonant clusters (bl, st, nd)."
+    tip:
+      te: "మొదట కలయికను విడిగా, తరువాత పదాన్ని చదివించండి."
+      en: "Say the blend alone, then the whole word."
+    data:
+      clusters: [bl, br, cl, cr, dr, fl, fr, gl, gr, pl, pr, sc, sk, sl, sm, sn, sp, st, sw, tr, tw, nd, nt, mp, nk, st, ft, lt]
+  - id: vowel_digraphs
+    detector: en_digraph
+    drill_key: vowel_digraphs
+    label: { te: "అచ్చు జంటలు (ea, oo…)", en: "Vowel teams" }
+    description:
+      te: "ea, ai, oo, ee వంటి అచ్చు జంటలను తప్పుగా చదవడం."
+      en: "Misreading vowel teams such as ea, ai, oo, ee."
+    tip:
+      te: "ఒకే జంట ఉన్న పదాల కుటుంబాన్ని చదివించండి."
+      en: "Read a word family that shares the vowel team."
+    data:
+      digraphs: [ai, ay, ea, ee, ie, oa, oo, ou, ow, ue, ui, oi, oy, au, aw]
+  - id: silent_e
+    detector: en_silent_e
+    drill_key: silent_e
+    label: { te: "మౌన e (cake, kite)", en: "Silent e" }
+    description:
+      te: "చివర e ఉన్న పదాలలో అచ్చు పొడవును మార్చకపోవడం."
+      en: "Not applying the magic-e rule (cap -> cape)."
+    tip:
+      te: "cap/cape వంటి జతలు చూపించండి."
+      en: "Contrast pairs like cap/cape, kit/kite."
+  - id: sight_words
+    detector: en_sight_word
+    drill_key: sight_words
+    label: { te: "చూపు పదాలు (the, was…)", en: "Sight words" }
+    description:
+      te: "తరచుగా వచ్చే అక్రమ పదాలను గుర్తించలేకపోవడం."
+      en: "Not recognising high-frequency irregular words."
+    tip:
+      te: "ఫ్లాష్ కార్డులతో రోజూ 5 పదాలు."
+      en: "Five flash-card words a day."
+    data:
+      words: [the, was, were, said, of, to, you, they, have, there, where, what, who, come, some, one, two, does, do, are, your, their, because, friend, again, could, would, should, people, water, many, very, every, once]
+  - id: endings
+    detector: en_ending
+    drill_key: endings
+    label: { te: "-ed, -ing, -s", en: "Word endings" }
+    description:
+      te: "పదాంత ప్రత్యయాలను వదిలేయడం."
+      en: "Dropping inflectional endings (-ed, -ing, -s)."
+    tip:
+      te: "మూల పదం చదివి, తరువాత చివరి భాగాన్ని కలపండి."
+      en: "Read the base word, then add the ending."
+    data:
+      suffixes: [ed, ing, s, es, er, est, ly]

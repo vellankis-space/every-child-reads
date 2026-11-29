@@ -1,0 +1,60 @@
+# Structural level-fit rules for passages. Two-element lists are closed ranges on the metric of
+# the same name; *_max / *_min bound the named metric. Metrics come from app/text/validator.py.
+version: "2026.11.1"
+
+te:
+  letter:
+    mode: item_check
+    item_count: [8, 24]
+    max_units_per_item_max: 1
+  word:
+    mode: word_list
+    item_count: [8, 16]
+    avg_aksharas_per_word_max: 3.5
+    conjunct_ratio_max: 0.45
+  sentence:
+    mode: oral_reading
+    word_count: [12, 35]
+    sentence_count: [3, 6]
+    avg_aksharas_per_word_max: 3.4
+    conjunct_ratio_max: 0.25
+  paragraph:
+    mode: oral_reading
+    word_count: [36, 70]
+    sentence_count: [4, 10]
+    avg_aksharas_per_word_max: 3.8
+    conjunct_ratio_max: 0.32
+  story:
+    mode: oral_reading
+    word_count: [70, 130]
+    sentence_count: [7, 20]
+    avg_aksharas_per_word_max: 4.2
+    conjunct_ratio_max: 0.40
+
+en:
+  letter:
+    mode: item_check
+    item_count: [8, 26]
+    max_units_per_item_max: 1
+  word:
+    mode: word_list
+    item_count: [8, 16]
+    avg_word_len_max: 4.0
+  sentence:
+    mode: oral_reading
+    word_count: [12, 40]
+    sentence_count: [3, 6]
+    avg_word_len_max: 4.5
+    fk_grade_max: 3.0
+  paragraph:
+    mode: oral_reading
+    word_count: [40, 80]
+    sentence_count: [4, 10]
+    avg_word_len_max: 4.8
+    fk_grade_max: 4.0
+  story:
+    mode: oral_reading
+    word_count: [80, 130]
+    sentence_count: [7, 20]
+    avg_word_len_max: 5.0
+    fk_grade_max: 5.0

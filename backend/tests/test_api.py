@@ -1,0 +1,139 @@
+import io
+import time
+
+import numpy as np
+import soundfile as sf
+from app.speech.fake import FakeSpeech
+
+from .conftest import login
+
+
+def _wav(seconds: float = 12.0) -> bytes:
+    rng = np.random.default_rng(1)
+    buf = io.BytesIO()
+    sf.write(
+        buf,
+        (rng.standard_normal(int(16000 * seconds)) * 0.05).astype(np.float32),
+        16000,
+        format="WAV",
+        subtype="PCM_16",
+    )
+    return buf.getvalue()
+
+
+def test_pin_and_personas(client, seeded):
+    assert client.post("/api/auth/pin", json={"pin": "0000"}).status_code == 401
+    r = client.get("/api/auth/personas")
+    assert r.status_code == 200 and len(r.json()) == 3
+
+
+def test_scope_enforced(client, seeded):
+    teacher, students = seeded["teacher"], seeded["students"]
+    login(client, teacher.id)
+    assert client.get(f"/api/students/{students[0].id}").status_code == 200
+    assert client.get(f"/api/students/{students[1].id}").status_code == 403
+    assert (
+        client.get(
+            "/api/dashboard/summary", params={"scope_type": "district", "scope_id": seeded["district"].id}
+        ).status_code
+        == 403
+    )
+    login(client, seeded["deo"].id)
+    assert client.get(f"/api/students/{students[1].id}").status_code == 200
+
+
+def test_content_meta_and_passages(client, seeded):
+    login(client, seeded["teacher"].id)
+    meta = client.get("/api/content/meta").json()
+    assert meta["ladder"][-1] == "story"
+    ps = client.get("/api/passages", params={"lang": "te", "level": "story"}).json()
+    assert len(ps) == 2 and ps[0]["word_count"] >= 70
+
+
+def test_add_passage_validates(client, seeded):
+    login(client, seeded["hm"].id)
+    bad = client.post(
+        "/api/passages", json={"lang": "te", "level": "story", "mode": "oral_reading", "title": "x", "text": "ఒక కాకి."}
+    )
+    assert bad.status_code == 422
+    ok = client.post(
+        "/api/passages",
+        json={
+            "lang": "en",
+            "level": "word",
+            "mode": "word_list",
+            "title": "CVC 3",
+            "items": ["cat", "dog", "sun", "pen", "cup", "hat", "pig", "bus"],
+        },
+    )
+    assert ok.status_code == 200 and ok.json()["word_count"] == 8
+
+
+def test_full_assessment_flow(client, seeded):
+    login(client, seeded["teacher"].id)
+    student = seeded["students"][0]
+    sug = client.get("/api/assessments/suggest", params={"student_id": student.id, "lang": "en"}).json()
+    assert sug["level"] == "paragraph" and sug["passage_id"]
+    FakeSpeech.script = {
+        "transcript": "ravi has a red kite he takes it to the field the wind is strong today",
+        "default_score": 0.8,
+    }
+    r = client.post(
+        "/api/assessments",
+        data={"student_id": student.id, "passage_id": sug["passage_id"], "lang": "en", "consent": "true"},
+        files={"audio": ("clip.wav", _wav(), "audio/wav")},
+    )
+    assert r.status_code == 201, r.text
+    aid = r.json()["id"]
+    for _ in range(50):
+        a = client.get(f"/api/assessments/{aid}").json()
+        if a["status"] in {"done", "failed", "needs_rerecord"}:
+            break
+        time.sleep(0.1)
+    assert a["status"] == "done", a
+    assert a["result"]["words_attempted"] > 0
+    assert any(w["mark"] == "not_reached" for w in a["words"])
+    pdf = client.get(f"/api/assessments/{aid}/sheet.pdf")
+    assert pdf.status_code == 200 and pdf.content[:4] == b"%PDF"
+    ov = client.post(f"/api/assessments/{aid}/override", json={"level": "story", "reason": "teacher judgement"})
+    assert ov.json()["result"]["final_level"] == "story"
+    FakeSpeech.script = {}
+
+
+def test_silence_rejected(client, seeded):
+    login(client, seeded["teacher"].id)
+    student = seeded["students"][0]
+    sug = client.get("/api/assessments/suggest", params={"student_id": student.id, "lang": "te"}).json()
+    buf = io.BytesIO()
+    sf.write(buf, np.zeros(16000 * 5, dtype=np.float32), 16000, format="WAV", subtype="PCM_16")
+    r = client.post(
+        "/api/assessments",
+        data={"student_id": student.id, "passage_id": sug["passage_id"], "lang": "te", "consent": "true"},
+        files={"audio": ("clip.wav", buf.getvalue(), "audio/wav")},
+    )
+    assert r.status_code == 422 and r.json()["detail"]["reason"] == "silence"
+
+
+def test_item_check_flow(client, seeded):
+    login(client, seeded["teacher"].id)
+    student = seeded["students"][0]
+    passage = client.get("/api/passages", params={"lang": "te", "level": "letter"}).json()[0]
+    r = client.post(
+        "/api/assessments",
+        data={"student_id": student.id, "passage_id": passage["id"], "lang": "te", "consent": "true"},
+    )
+    assert r.status_code == 201 and r.json()["status"] == "draft"
+    aid = r.json()["id"]
+    marks = ["correct"] * (passage["word_count"] - 1) + ["incorrect"]
+    done = client.post(f"/api/assessments/{aid}/items", json={"marks": marks}).json()
+    assert done["status"] == "done" and done["result"]["level"] == "letter"
+
+
+def test_dashboard_summary_and_csv(client, seeded):
+    login(client, seeded["hm"].id)
+    r = client.get("/api/dashboard/summary", params={"lang": "te"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["kpis"]["students_total"] == 1 and body["units"][0]["type"] == "classroom"
+    csv = client.get("/api/dashboard/export.csv", params={"lang": "te"})
+    assert csv.status_code == 200 and b"student_id" in csv.content

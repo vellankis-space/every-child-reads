@@ -1,0 +1,70 @@
+[project]
+name = "every-child-reads-backend"
+version = "0.1.0"
+description = "Every Child Reads - Telugu/English reading assessment and TaRL teacher companion (TISC 2026 Challenge 06)"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+license = { text = "MIT" }
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "sqlalchemy>=2.0",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "pyyaml>=6.0",
+    "itsdangerous>=2.2",
+    "python-multipart>=0.0.9",
+    "numpy>=1.26",
+    "soundfile>=0.12",
+    "regex>=2024.5",
+    "rapidfuzz>=3.9",
+    "jiwer>=3.0",
+    "textstat>=0.7.3",
+    "fpdf2>=2.8.5",
+    "uharfbuzz>=0.39",
+    "qrcode>=7.4",
+]
+
+[project.optional-dependencies]
+# Local speech models. Install on the inference machine (Mac mini / GPU box):
+#   uv sync --extra speech
+speech = [
+    "torch>=2.4",
+    "torchaudio>=2.4",
+    "transformers>=4.45",
+    "onnx-asr[cpu,hub]>=0.10",
+    "huggingface-hub>=0.30",
+    "uroman>=1.3",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.2",
+    "pytest-asyncio>=0.23",
+    "httpx>=0.27",
+    "ruff>=0.5",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["app", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+ignore = ["B008"]  # FastAPI Depends() in defaults
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+filterwarnings = ["ignore::DeprecationWarning"]

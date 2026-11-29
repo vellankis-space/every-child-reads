@@ -1,0 +1,115 @@
+# Seed Telugu passages across the ladder.
+# STATUS: DRAFT – every item must be reviewed by a native Telugu teacher before Demo Day.
+# Replace or add passages here (or via the in-app Add Passage form) and re-run scripts/seed_demo.py.
+version: "2026.11.1"
+lang: te
+source: "DRAFT – native review pending"
+passages:
+  # ---------------- Letter level (item_check) ----------------
+  - slug: te-letter-achchulu-1
+    level: letter
+    mode: item_check
+    title: "అచ్చులు – 1"
+    topic: letters
+    grade_hint: 1
+    items: [అ, ఆ, ఇ, ఈ, ఉ, ఊ, ఎ, ఏ, ఒ, ఓ]
+  - slug: te-letter-hallulu-1
+    level: letter
+    mode: item_check
+    title: "హల్లులు – 1"
+    topic: letters
+    grade_hint: 1
+    items: [క, గ, చ, జ, ట, డ, త, న, ప, మ, ర, ల]
+  - slug: te-letter-guninta-ka
+    level: letter
+    mode: item_check
+    title: "క గుణింతం"
+    topic: letters
+    grade_hint: 1
+    items: [క, కా, కి, కీ, కు, కూ, కె, కే, కొ, కో]
+
+  # ---------------- Word level (word_list) ----------------
+  - slug: te-word-simple-1
+    level: word
+    mode: word_list
+    title: "సులువైన పదాలు – 1"
+    topic: everyday
+    grade_hint: 1
+    items: [కాకి, పులి, నది, బడి, పాము, తల, కలం, చిలుక, గుడి, పడవ]
+  - slug: te-word-vattulu-1
+    level: word
+    mode: word_list
+    title: "వత్తు పదాలు – 1"
+    topic: family
+    grade_hint: 2
+    items: [అమ్మ, నాన్న, ఇల్లు, పిల్లి, కుక్క, చెట్టు, పువ్వు, గుర్రం, అన్నం, పక్షి]
+
+  # ---------------- Sentence level (oral_reading) ----------------
+  - slug: te-sentence-badi-1
+    level: sentence
+    mode: oral_reading
+    title: "బడి"
+    topic: school
+    grade_hint: 1
+    text: >-
+      రాము బడికి వెళ్ళాడు. సీత పాట పాడింది. కాకి చెట్టు మీద ఉంది. పిల్లి పాలు తాగింది.
+  - slug: te-sentence-illu-1
+    level: sentence
+    mode: oral_reading
+    title: "మా ఇల్లు"
+    topic: home
+    grade_hint: 1
+    text: >-
+      ఇది నా ఇల్లు. మా ఇంటి ముందు తోట ఉంది. తోటలో పూలు పూశాయి. నేను రోజూ మొక్కలకు నీళ్ళు పోస్తాను.
+
+  # ---------------- Paragraph level (oral_reading, Class 1-2) ----------------
+  - slug: te-paragraph-uru-1
+    level: paragraph
+    mode: oral_reading
+    title: "మా ఊరు"
+    topic: village
+    grade_hint: 2
+    text: >-
+      మా ఊరి పేరు రామాపురం. మా ఊరిలో ఒక పెద్ద చెరువు ఉంది. చెరువు నిండా తామర పూలు ఉంటాయి.
+      ఉదయం పక్షులు చెరువు దగ్గరకు వస్తాయి. పిల్లలు చెరువు గట్టు మీద ఆడుకుంటారు.
+      సాయంత్రం రైతులు పొలం నుండి ఇంటికి వస్తారు. మా ఊరు చాలా అందంగా ఉంటుంది.
+      నాకు మా ఊరు అంటే చాలా ఇష్టం.
+  - slug: te-paragraph-kukka-1
+    level: paragraph
+    mode: oral_reading
+    title: "రవి కుక్క"
+    topic: pets
+    grade_hint: 2
+    text: >-
+      రవికి ఒక కుక్క ఉంది. దాని పేరు టామీ. టామీ తెల్లగా ఉంటుంది. రవి బడి నుండి రాగానే టామీ తోక ఊపుతుంది.
+      ఇద్దరూ కలిసి తోటలో ఆడుకుంటారు. రవి టామీకి రోజూ అన్నం పెడతాడు. రాత్రి టామీ ఇంటికి కాపలా కాస్తుంది.
+      రవికి టామీ అంటే చాలా ప్రేమ. టామీ కూడా రవిని చాలా ప్రేమిస్తుంది.
+
+  # ---------------- Story level (oral_reading, Class 2-3) ----------------
+  - slug: te-story-kaki-1
+    level: story
+    mode: oral_reading
+    title: "దాహం వేసిన కాకి"
+    topic: fable
+    grade_hint: 3
+    text: >-
+      ఒక వేసవి రోజున ఒక కాకికి చాలా దాహం వేసింది. అది నీళ్ళ కోసం ఊరంతా వెతికింది. చెరువులు ఎండిపోయాయి.
+      ఎండ తీవ్రంగా ఉంది. బావుల్లో నీళ్ళు లేవు. కాకి అలసిపోయింది. చివరికి ఒక తోటలో దానికి ఒక కుండ కనిపించింది.
+      కుండ అడుగున కొద్దిగా నీళ్ళు ఉన్నాయి. కాకి ముక్కు నీళ్ళ వరకు అందలేదు. కాకి బాధపడలేదు.
+      అది ఒక ఉపాయం ఆలోచించింది. దగ్గరలో చిన్న చిన్న రాళ్ళు ఉన్నాయి. కాకి ఒక్కొక్క రాయిని తెచ్చి కుండలో వేసింది.
+      రాళ్ళు వేసిన కొద్దీ నీళ్ళు పైకి వచ్చాయి. కాకి హాయిగా నీళ్ళు తాగింది. తరువాత సంతోషంగా ఎగిరిపోయింది.
+      కష్టపడి ఆలోచిస్తే ఏ పనైనా చేయవచ్చు. మనం కూడా కాకిలా తెలివిగా ఆలోచించాలి. ఓపిక ఉంటే దారి దొరుకుతుంది.
+  - slug: te-story-kundelu-1
+    level: story
+    mode: oral_reading
+    title: "కుందేలు – తాబేలు"
+    topic: fable
+    grade_hint: 3
+    text: >-
+      అడవిలో ఒక కుందేలు ఉండేది. అది చాలా వేగంగా పరుగెత్తేది. దానికి తన వేగం మీద గర్వం ఎక్కువ.
+      ఒక రోజు అది తాబేలును చూసి నవ్వింది. నువ్వు చాలా నెమ్మదిగా నడుస్తావు అని ఎగతాళి చేసింది.
+      తాబేలు కోపం తెచ్చుకోలేదు. మనం పందెం వేసుకుందాం అని చెప్పింది. పందెం మొదలైంది.
+      కుందేలు చాలా వేగంగా ముందుకు వెళ్ళింది. తాబేలు నెమ్మదిగా నడుస్తూ వచ్చింది.
+      దారిలో కుందేలు ఒక చెట్టు కింద ఆగింది. తాబేలు చాలా వెనుక ఉంది అని అనుకుంది. అది కాసేపు నిద్రపోయింది.
+      తాబేలు ఆగకుండా నడుస్తూనే ఉంది. చివరికి తాబేలు గమ్యం చేరింది.
+      కుందేలు మేల్కొని చూసేసరికి పందెం అయిపోయింది. నెమ్మదిగా అయినా ఆగకుండా చేస్తే గెలుపు మనదే.

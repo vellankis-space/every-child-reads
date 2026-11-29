@@ -1,0 +1,196 @@
+# Teaching at the Right Level: group definitions, the 10-minute activity per group and language,
+# practice-sheet templates and drill word banks. Editable by the department's academic team.
+version: "2026.11.1"
+
+groups:
+  beginner:
+    label: { te: "ప్రారంభ బృందం", en: "Beginner group" }
+    activities:
+      te:
+        id: te_beginner_sounds
+        title: { te: "శబ్దాలు – అక్షరాలు", en: "Sounds to letters" }
+        minutes: 10
+        steps:
+          te:
+            - "పిల్లల పేర్లలోని మొదటి శబ్దం గుర్తించి చెప్పించండి."
+            - "అ, ఆ, ఇ, ఈ అక్షర కార్డులు చూపించి బిగ్గరగా పలికించండి."
+            - "నేలపై పెద్దగా అక్షరం రాసి వేలితో అనుసరించమనండి."
+          en:
+            - "Ask each child to say the first sound of their own name."
+            - "Show cards for అ, ఆ, ఇ, ఈ and chant them together."
+            - "Write one letter large on the floor; children trace it with a finger."
+      en:
+        id: en_beginner_sounds
+        title: { te: "శబ్దాలు – అక్షరాలు", en: "Sounds to letters" }
+        minutes: 10
+        steps:
+          te:
+            - "a, m, s, t అక్షరాల కార్డులతో శబ్దం-ఆకారం జత చేయించండి."
+            - "ఒక్కో అక్షరంతో మొదలయ్యే వస్తువు పేరు చెప్పించండి."
+          en:
+            - "Pair sound and shape for a, m, s, t with cards."
+            - "Children name one object that starts with each letter."
+  letter:
+    label: { te: "అక్షర బృందం", en: "Letter group" }
+    activities:
+      te:
+        id: te_letter_cards
+        title: { te: "అక్షర కార్డుల ఆట", en: "Letter card game" }
+        minutes: 10
+        steps:
+          te:
+            - "10 అక్షర కార్డులు కలిపి నేలపై పరచండి."
+            - "ఒక అక్షరం పలికితే పిల్లలు ఆ కార్డును వెతికి తీయాలి."
+            - "తప్పిన అక్షరాలను వరుసగా మూడుసార్లు పలికించండి."
+          en:
+            - "Spread 10 letter cards on the floor."
+            - "Call a letter; children race to find the card."
+            - "Repeat each missed letter three times together."
+      en:
+        id: en_letter_cards
+        title: { te: "అక్షర కార్డుల ఆట", en: "Letter card game" }
+        minutes: 10
+        steps:
+          te:
+            - "చిన్న అక్షరాల కార్డులు (a–j) పరచి పిలిచిన అక్షరాన్ని తీయమనండి."
+            - "అక్షరం పేరు కాకుండా శబ్దం చెప్పించండి."
+          en:
+            - "Spread lowercase cards a–j; children pick the letter you call."
+            - "Say the sound, not the letter name."
+  word:
+    label: { te: "పద బృందం", en: "Word group" }
+    activities:
+      te:
+        id: te_word_build
+        title: { te: "అక్షరాలతో పదాలు", en: "Build words from aksharas" }
+        minutes: 10
+        steps:
+          te:
+            - "అక్షర కార్డులతో 2-3 అక్షరాల పదాలు (నది, బడి, చిలుక) కట్టించండి."
+            - "ప్రతి పదాన్ని అక్షరాలుగా విడదీసి, కలిపి చదివించండి."
+            - "వత్తు ఉన్న ఒక పదం (అమ్మ) చూపి వత్తును వేలితో చూపించండి."
+          en:
+            - "Build 2–3 akshara words (నది, బడి, చిలుక) with letter cards."
+            - "Split each word into aksharas, then blend it back."
+            - "Show one conjunct word (అమ్మ) and point to the vattu."
+      en:
+        id: en_cvc_blend
+        title: { te: "CVC పదాలు కలపడం", en: "CVC blending" }
+        minutes: 10
+        steps:
+          te:
+            - "c-a-t వంటి పదాలను శబ్దాలుగా విడదీసి కలపండి."
+            - "ఒక అక్షరం మార్చి కొత్త పదం (cat → hat) చేయించండి."
+          en:
+            - "Stretch c-a-t into sounds and blend back."
+            - "Change one letter to make a new word (cat → hat)."
+  sentence:
+    label: { te: "వాక్య బృందం", en: "Sentence group" }
+    activities:
+      te:
+        id: te_sentence_echo
+        title: { te: "ప్రతిధ్వని పఠనం", en: "Echo reading" }
+        minutes: 10
+        steps:
+          te:
+            - "ఒక వాక్యం మీరు చదవండి; పిల్లలు అదే వాక్యం వేలు పెట్టి చదవాలి."
+            - "పదాలను కార్డులుగా కత్తిరించి వాక్యాన్ని మళ్ళీ అమర్చమనండి."
+            - "ఒక్కో పిల్లవాడు ఒక వాక్యం బిగ్గరగా చదవాలి."
+          en:
+            - "Read a sentence; children echo it while finger-tracking."
+            - "Cut the sentence into word cards and rebuild it."
+            - "Each child reads one sentence aloud."
+      en:
+        id: en_sentence_echo
+        title: { te: "ప్రతిధ్వని పఠనం", en: "Echo reading" }
+        minutes: 10
+        steps:
+          te:
+            - "చిన్న వాక్యాన్ని మీరు చదివాక పిల్లలు అనుకరించాలి."
+            - "చూపు పదాలను (the, is, was) ప్రత్యేకంగా గుర్తించండి."
+          en:
+            - "Model a short sentence; children echo."
+            - "Highlight sight words (the, is, was)."
+  paragraph:
+    label: { te: "పేరా బృందం", en: "Paragraph group" }
+    activities:
+      te:
+        id: te_paragraph_pairs
+        title: { te: "జంట పఠనం", en: "Paired reading" }
+        minutes: 10
+        steps:
+          te:
+            - "ఇద్దరు పిల్లలు ఒక పేరాను ఒక్కో వాక్యం మార్చి చదవాలి."
+            - "కష్టమైన పదాలను పలకపై రాసి అక్షరాలుగా విడదీయండి."
+            - "చివర్లో రెండు ప్రశ్నలు అడగండి: ఎవరు? ఏం చేశారు?"
+          en:
+            - "Pairs alternate sentences of a paragraph."
+            - "Write hard words on the board and split into aksharas."
+            - "Finish with two questions: who? what happened?"
+      en:
+        id: en_paragraph_pairs
+        title: { te: "జంట పఠనం", en: "Paired reading" }
+        minutes: 10
+        steps:
+          te:
+            - "జంటలుగా పేరాను వాక్యం మార్చి చదివించండి."
+            - "చదివిన తరువాత ఒక వాక్యంలో సారాంశం చెప్పమనండి."
+          en:
+            - "Pairs alternate sentences."
+            - "Each pair retells the paragraph in one sentence."
+  story:
+    label: { te: "కథా బృందం", en: "Story group" }
+    activities:
+      te:
+        id: te_story_fluency
+        title: { te: "ధారాళ పఠనం – సమయంతో", en: "Timed fluency read" }
+        minutes: 10
+        steps:
+          te:
+            - "ఒక నిమిషం చదివించి చదివిన పదాలను లెక్కపెట్టమనండి."
+            - "అదే కథను మళ్ళీ చదివి తమ రికార్డు మెరుగుపరచమనండి."
+            - "కథలో నచ్చిన భాగాన్ని సొంత మాటల్లో చెప్పమనండి."
+          en:
+            - "One-minute read; children count their own words."
+            - "Re-read the same story to beat their record."
+            - "Retell a favourite part in their own words."
+      en:
+        id: en_story_fluency
+        title: { te: "ధారాళ పఠనం – సమయంతో", en: "Timed fluency read" }
+        minutes: 10
+        steps:
+          te:
+            - "ఒక నిమిషం చదివించి పదాలను లెక్కించండి; భావంతో చదవమనండి."
+            - "కథలోని కొత్త పదాలకు అర్థం చెప్పించండి."
+          en:
+            - "One-minute read with expression; count words."
+            - "Children explain two new words from the story."
+
+sheet:
+  title: { te: "అభ్యాస పత్రం", en: "Practice sheet" }
+  sections:
+    error_words: { te: "ఈ పదాలను మళ్ళీ చదువుదాం", en: "Words to read again" }
+    drills: { te: "అభ్యాసం", en: "Drills" }
+    reread: { te: "మళ్ళీ చదవండి", en: "Read again" }
+    parent: { te: "తల్లిదండ్రులకు", en: "For parents" }
+  parent_note:
+    te: "రోజూ 10 నిమిషాలు పిల్లవాడితో కలిసి ఈ పత్రం చదవండి. తప్పులు దిద్దకుండా ముందుగా మెచ్చుకోండి."
+    en: "Read this sheet with your child for 10 minutes a day. Praise first, then gently correct."
+  max_error_words: 10
+  max_drill_items: 8
+
+drills:
+  te:
+    vattulu: [అమ్మ, నాన్న, ఇల్లు, పిల్లి, కుక్క, చెట్టు, పువ్వు, గుర్రం, అన్నం, పక్షి, కొత్త, ముగ్గు]
+    gunintalu: [క, కా, కి, కీ, కు, కూ, కె, కే, కై, కొ, కో, కౌ]
+    dirgha_hrasva: ["కల – కాల", "పడు – పాడు", "మరి – మారి", "చిలుక – చీర", "పులి – పూల"]
+    anusvara: ["పట – పంట", "కల – కలం", "అక – అంక", "పదం", "ఇంటి", "వంట"]
+    mahaprana: ["కల – ఖల", "గడి – ఘడి", "దన – ధన", "బలం – భలం", "పలం – ఫలం"]
+    retroflex_dental: ["టపా – తపా", "డబ్బు – దబ్బు", "వణ – వన", "కళ – కల", "ఆట – ఆత"]
+    sibilants: [శివ, షరతు, సముద్రం, శంఖం, షట్కోణం, సరదా]
+  en:
+    blends: [blue, stop, frog, clap, drum, snake, tree, plant, hand, jump]
+    vowel_digraphs: [rain, tree, boat, moon, play, leaf, coat, book]
+    silent_e: ["cap – cape", "kit – kite", "hop – hope", "tub – tube", "pin – pine"]
+    sight_words: [the, was, said, they, have, there, where, come, some, one]
+    endings: [jumped, playing, cats, boxes, bigger, slowly]

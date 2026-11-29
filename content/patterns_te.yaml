@@ -1,0 +1,75 @@
+# Recurring error-pattern buckets for Telugu. `detector` names a built-in detector in
+# app/diagnosis/patterns.py that compares the expected akshara with what was heard.
+version: "2026.11.1"
+min_count: 2            # report a pattern only when it recurs
+patterns:
+  - id: vattulu
+    detector: conjunct
+    drill_key: vattulu
+    label: { te: "వత్తులు", en: "Conjunct consonants (vattulu)" }
+    description:
+      te: "ద్విత్వ / సంయుక్త అక్షరాలు చదవడంలో ఇబ్బంది."
+      en: "Difficulty with consonant clusters written with virama."
+    tip:
+      te: "పదాన్ని అక్షరాలుగా విడదీసి, వత్తును చూపించి చదివించండి."
+      en: "Split the word into aksharas, point to the conjunct and read it together."
+  - id: gunintalu
+    detector: vowel_sign
+    drill_key: gunintalu
+    label: { te: "గుణింతాలు", en: "Vowel signs (gunintalu)" }
+    description:
+      te: "హల్లుకు చేరిన అచ్చు గుర్తు తప్పుగా చదవడం."
+      en: "Misreading the vowel sign attached to a consonant."
+    tip:
+      te: "ఒకే హల్లు గుణింతం (క కా కి కీ…) పాడించండి."
+      en: "Chant one consonant's full vowel series (ka kaa ki kee…)."
+  - id: dirgha_hrasva
+    detector: vowel_length
+    drill_key: dirgha_hrasva
+    label: { te: "దీర్ఘం / హ్రస్వం", en: "Long vs short vowels" }
+    description:
+      te: "దీర్ఘాన్ని హ్రస్వంగా లేదా హ్రస్వాన్ని దీర్ఘంగా చదవడం."
+      en: "Swapping long and short vowel sounds."
+    tip:
+      te: "జతల పదాలు (కల/కాల, పడు/పాడు) చూపి తేడా వినిపించండి."
+      en: "Use minimal pairs and exaggerate the length difference."
+  - id: anusvara
+    detector: anusvara
+    drill_key: anusvara
+    label: { te: "సున్నా (అనుస్వారం)", en: "Anusvara (sunna)" }
+    description:
+      te: "సున్నాను వదిలేయడం లేదా అదనంగా చదవడం."
+      en: "Dropping or adding the nasal sunna."
+    tip:
+      te: "సున్నా ఉన్న / లేని పదాల జతలు చదివించండి (పట/పంట)."
+      en: "Pair words with and without sunna (pata/panta)."
+  - id: mahaprana
+    detector: aspiration
+    drill_key: mahaprana
+    label: { te: "మహాప్రాణాలు", en: "Aspirated consonants" }
+    description:
+      te: "ఖ, ఘ, ఛ, ఝ, ఠ, ఢ, థ, ధ, ఫ, భ లను అల్పప్రాణాలుగా చదవడం."
+      en: "Reading aspirated consonants as their unaspirated pair."
+    tip:
+      te: "చేతిని నోటి ముందు పెట్టి గాలి తాకేలా పలికించండి."
+      en: "Hold a palm before the mouth to feel the puff of air."
+  - id: retroflex_dental
+    detector: retroflex_dental
+    drill_key: retroflex_dental
+    label: { te: "ట/త, డ/ద, ణ/న, ళ/ల", en: "Retroflex vs dental" }
+    description:
+      te: "మూర్ధన్య, దంత్య హల్లుల మధ్య గందరగోళం."
+      en: "Confusing retroflex and dental consonants."
+    tip:
+      te: "నాలుక స్థానాన్ని చూపిస్తూ జతలను పలికించండి."
+      en: "Show the tongue position for each pair."
+  - id: sibilants
+    detector: sibilant
+    drill_key: sibilants
+    label: { te: "శ / ష / స", en: "Sibilants" }
+    description:
+      te: "శ, ష, స ల మధ్య తేడా పాటించకపోవడం."
+      en: "Not distinguishing the three sibilants."
+    tip:
+      te: "శ-ష-స మొదలయ్యే పదాలను వరుసగా చదివించండి."
+      en: "Read word sets beginning with each sibilant in turn."

@@ -1,0 +1,254 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ------------------------------------------------------------------ fonts (self-hosted, OFL) */
+@font-face {
+  font-family: "Noto Sans Telugu";
+  src: url("/fonts/NotoSansTelugu.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Baloo Tammudu 2";
+  src: url("/fonts/BalooTammudu2.ttf") format("truetype");
+  font-weight: 400 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Nunito";
+  src: url("/fonts/Nunito.ttf") format("truetype");
+  font-weight: 200 1000;
+  font-display: swap;
+}
+
+@theme inline {
+  --font-sans: "Nunito", "Noto Sans Telugu", system-ui, sans-serif;
+  --font-heading: "Baloo Tammudu 2", "Nunito", "Noto Sans Telugu", sans-serif;
+  --font-telugu: "Noto Sans Telugu", "Nunito", sans-serif;
+
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+
+  /* brand + reading surface */
+  --color-saffron: var(--saffron);
+  --color-saffron-deep: var(--saffron-deep);
+  --color-cream: var(--cream);
+
+  /* 6-level ladder (shared with charts + PDF) */
+  --color-level-beginner: var(--level-beginner);
+  --color-level-letter: var(--level-letter);
+  --color-level-word: var(--level-word);
+  --color-level-sentence: var(--level-sentence);
+  --color-level-paragraph: var(--level-paragraph);
+  --color-level-story: var(--level-story);
+
+  /* word marks */
+  --color-mark-read: var(--mark-read);
+  --color-mark-substituted: var(--mark-substituted);
+  --color-mark-mispronounced: var(--mark-mispronounced);
+  --color-mark-skipped: var(--mark-skipped);
+  --color-mark-not-reached: var(--mark-not-reached);
+  --color-mark-uncertain: var(--mark-uncertain);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --radius: 0.9rem;
+
+  --saffron: #f0702d;
+  --saffron-deep: #c4541a;
+  --cream: #fff8ee;
+
+  --background: #fffdf9;
+  --foreground: #1f2430;
+  --card: #ffffff;
+  --card-foreground: #1f2430;
+  --popover: #ffffff;
+  --popover-foreground: #1f2430;
+  --primary: #f0702d;
+  --primary-foreground: #ffffff;
+  --secondary: #fff1e4;
+  --secondary-foreground: #7a3a12;
+  --muted: #f4f1ec;
+  --muted-foreground: #6b7280;
+  --accent: #fff1e4;
+  --accent-foreground: #7a3a12;
+  --destructive: #dc2626;
+  --border: #ebe5dc;
+  --input: #e5ded3;
+  --ring: #f0702d;
+
+  --level-beginner: #94a3b8;
+  --level-letter: #f87171;
+  --level-word: #f59e0b;
+  --level-sentence: #84cc16;
+  --level-paragraph: #14b8a6;
+  --level-story: #22c55e;
+
+  --mark-read: #16a34a;
+  --mark-substituted: #d97706;
+  --mark-mispronounced: #ea580c;
+  --mark-skipped: #dc2626;
+  --mark-not-reached: #9ca3af;
+  --mark-uncertain: #64748b;
+
+  --chart-1: var(--level-letter);
+  --chart-2: var(--level-word);
+  --chart-3: var(--level-sentence);
+  --chart-4: var(--level-paragraph);
+  --chart-5: var(--level-story);
+
+  --sidebar: #fff8ee;
+  --sidebar-foreground: #1f2430;
+  --sidebar-primary: #f0702d;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ffe9d6;
+  --sidebar-accent-foreground: #7a3a12;
+  --sidebar-border: #f1e4d4;
+  --sidebar-ring: #f0702d;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  .font-heading {
+    font-family: var(--font-heading);
+    letter-spacing: 0.005em;
+  }
+  :lang(te) {
+    font-family: var(--font-telugu);
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* Duolingo-style chunky primary button: 3D bottom edge that presses in */
+  .btn-chunky {
+    @apply relative inline-flex min-h-14 w-full items-center justify-center rounded-2xl bg-primary px-6 text-lg font-bold text-primary-foreground;
+    box-shadow: 0 5px 0 0 var(--saffron-deep);
+    transition:
+      transform 90ms ease,
+      box-shadow 90ms ease,
+      opacity 150ms ease;
+  }
+  .btn-chunky:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 0 var(--saffron-deep);
+  }
+  .btn-chunky:disabled {
+    opacity: 0.5;
+  }
+  .btn-chunky-secondary {
+    @apply bg-card text-foreground;
+    box-shadow: 0 5px 0 0 var(--border);
+  }
+  .btn-chunky-secondary:active:not(:disabled) {
+    box-shadow: 0 1px 0 0 var(--border);
+  }
+
+  .reading-surface {
+    @apply rounded-3xl bg-cream px-5 py-6 text-foreground;
+    font-family: var(--font-telugu);
+    font-size: clamp(1.6rem, 5.5vw, 2.1rem);
+    line-height: 1.9;
+    word-spacing: 0.15em;
+  }
+
+  .mark-word {
+    @apply rounded-md px-0.5 transition-colors;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 6px;
+  }
+  .mark-read {
+    color: var(--mark-read);
+  }
+  .mark-substituted {
+    color: var(--mark-substituted);
+    text-decoration: underline wavy;
+  }
+  .mark-mispronounced {
+    color: var(--mark-mispronounced);
+    text-decoration: underline dotted;
+  }
+  .mark-skipped {
+    color: var(--mark-skipped);
+    text-decoration: line-through;
+  }
+  .mark-not_reached {
+    color: var(--mark-not-reached);
+  }
+  .mark-uncertain {
+    color: var(--mark-uncertain);
+    text-decoration: underline dashed;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

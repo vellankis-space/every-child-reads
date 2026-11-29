@@ -1,0 +1,196 @@
+import { CheckIcon, MinusIcon, XIcon } from "lucide-react"
+import { useTranslation } from "react-i18next"
+
+import { usePassages } from "@/api/hooks"
+import { LevelBadge } from "@/components/LevelBadge"
+import { Loading } from "@/components/States"
+import { Checkbox } from "@/components/ui/checkbox"
+import { useBi } from "@/lib/i18n-helpers"
+import type { ContentMeta, Lang, Level, Passage, Suggestion } from "@/lib/types"
+import { cn } from "@/lib/utils"
+
+export function StepHeader({ n, total, title }: { n: number; total: number; title: string }) {
+  const { t } = useTranslation()
+  return (
+    <div className="space-y-2">
+      <div className="flex gap-1.5" aria-label={t("assess.step", { n, total })}>
+        {Array.from({ length: total }).map((_, i) => (
+          <span key={i} className={cn("h-1.5 flex-1 rounded-full", i < n ? "bg-saffron" : "bg-border")} />
+        ))}
+      </div>
+      <h1 className="font-heading text-2xl font-extrabold">{title}</h1>
+    </div>
+  )
+}
+
+export function LanguageStep({ value, onChange }: { value: Lang | null; onChange: (l: Lang) => void }) {
+  const { t } = useTranslation()
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      {(["te", "en"] as Lang[]).map((l) => (
+        <button
+          key={l}
+          type="button"
+          onClick={() => onChange(l)}
+          aria-pressed={value === l}
+          className={cn(
+            "flex min-h-32 flex-col items-center justify-center gap-2 rounded-3xl border-2 bg-card p-4 transition",
+            value === l ? "border-saffron bg-secondary shadow" : "border-border hover:border-saffron/50",
+          )}
+        >
+          <span className="font-heading text-4xl font-extrabold" lang={l}>
+            {l === "te" ? "తెలుగు" : "English"}
+          </span>
+          <span className="text-sm text-muted-foreground">{l === "te" ? t("common.telugu") : t("common.english")}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function PassageStep({
+  lang,
+  meta,
+  suggestion,
+  level,
+  onLevel,
+  passageId,
+  onPassage,
+}: {
+  lang: Lang
+  meta: ContentMeta
+  suggestion: Suggestion | undefined
+  level: Level
+  onLevel: (l: Level) => void
+  passageId: number | null
+  onPassage: (p: Passage) => void
+}) {
+  const { t } = useTranslation()
+  const bi = useBi()
+  const list = usePassages({ lang, level })
+  const levels = meta.ladder.filter((l) => l !== "beginner")
+  return (
+    <div className="space-y-4">
+      {suggestion ? (
+        <p className="text-sm text-muted-foreground">
+          {t("assess.suggestedLevel")}: <LevelBadge level={suggestion.level} size="sm" showEnglishLadder={lang === "en"} />{" "}
+          ({suggestion.reason === "history" ? t("assess.becauseHistory") : t("assess.becauseGrade")})
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("passages.level")}>
+        {levels.map((l) => (
+          <button
+            key={l}
+            type="button"
+            role="radio"
+            aria-checked={level === l}
+            onClick={() => onLevel(l)}
+            className={cn("rounded-full border-2 p-0.5 transition", level === l ? "border-foreground" : "border-transparent opacity-70")}
+          >
+            <LevelBadge level={l} showEnglishLadder={lang === "en"} />
+          </button>
+        ))}
+      </div>
+      {list.isLoading ? <Loading /> : null}
+      <ul className="space-y-2">
+        {list.data?.map((p) => (
+          <li key={p.id}>
+            <button
+              type="button"
+              onClick={() => onPassage(p)}
+              aria-pressed={passageId === p.id}
+              className={cn(
+                "w-full rounded-2xl border-2 bg-card p-4 text-left transition",
+                passageId === p.id ? "border-saffron bg-secondary" : "border-border hover:border-saffron/50",
+              )}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-heading text-lg font-bold" lang={lang}>
+                  {p.title}
+                </span>
+                <span className="text-xs text-muted-foreground">{t("passages.wordCount", { count: p.word_count })}</span>
+              </div>
+              <p className="mt-1 line-clamp-2 text-sm text-muted-foreground" lang={lang}>
+                {p.mode === "oral_reading" ? p.text : p.items.join(" · ")}
+              </p>
+              {p.status === "seed" ? <p className="mt-1 text-[11px] text-level-word">{t("passages.reviewNote")}</p> : null}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="sr-only">{bi(meta.levels[level]?.description)}</p>
+    </div>
+  )
+}
+
+export function ConsentStep({
+  consent,
+  research,
+  onConsent,
+  onResearch,
+  days,
+}: {
+  consent: boolean
+  research: boolean
+  onConsent: (v: boolean) => void
+  onResearch: (v: boolean) => void
+  days: number
+}) {
+  const { t } = useTranslation()
+  return (
+    <div className="space-y-4">
+      <label className="flex cursor-pointer items-start gap-3 rounded-2xl border bg-card p-4">
+        <Checkbox checked={consent} onCheckedChange={(v) => onConsent(v === true)} className="mt-1 size-6" aria-label={t("assess.consentTitle")} />
+        <span className="text-base leading-relaxed">{t("assess.consentText", { days })}</span>
+      </label>
+      <label className="flex cursor-pointer items-start gap-3 rounded-2xl border bg-card p-4">
+        <Checkbox checked={research} onCheckedChange={(v) => onResearch(v === true)} className="mt-1 size-6" aria-label={t("assess.researchConsent")} />
+        <span className="text-sm leading-relaxed text-muted-foreground">{t("assess.researchConsent")}</span>
+      </label>
+    </div>
+  )
+}
+
+export type ItemMark = "correct" | "incorrect" | "skipped"
+
+export function ItemCheckStep({ items, marks, onMark, lang }: { items: string[]; marks: ItemMark[]; onMark: (i: number, m: ItemMark) => void; lang: Lang }) {
+  const { t } = useTranslation()
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">{t("assess.itemHint")}</p>
+      <ul className="space-y-2">
+        {items.map((item, i) => (
+          <li key={i} className="flex items-center gap-3 rounded-2xl border bg-card p-2 pl-4">
+            <span className="min-w-0 flex-1 font-telugu text-4xl font-bold" lang={lang}>
+              {item}
+            </span>
+            <div className="flex gap-1" role="radiogroup" aria-label={item}>
+              {(
+                [
+                  ["correct", CheckIcon, "bg-mark-read", t("assess.correct")],
+                  ["incorrect", XIcon, "bg-mark-skipped", t("assess.incorrect")],
+                  ["skipped", MinusIcon, "bg-mark-not-reached", t("assess.skipped")],
+                ] as const
+              ).map(([m, Icon, color, label]) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  aria-checked={marks[i] === m}
+                  aria-label={label}
+                  onClick={() => onMark(i, m)}
+                  className={cn(
+                    "flex size-12 items-center justify-center rounded-xl border-2 transition",
+                    marks[i] === m ? `${color} border-transparent text-white` : "border-border text-muted-foreground",
+                  )}
+                >
+                  <Icon className="size-6" />
+                </button>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}

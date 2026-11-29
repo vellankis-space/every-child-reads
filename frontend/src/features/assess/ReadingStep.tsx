@@ -1,0 +1,168 @@
+import { RotateCcwIcon, UploadIcon } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { useTranslation } from "react-i18next"
+
+import { recorderSupport, WavRecorder } from "@/audio/recorder"
+import { ChunkyButton } from "@/components/ChunkyButton"
+import { LevelMeter, RecordRing } from "@/components/RecordRing"
+import { Button } from "@/components/ui/button"
+import type { Lang, Passage } from "@/lib/types"
+import { cn } from "@/lib/utils"
+
+export interface Recording {
+  blob: Blob
+  seconds: number
+  source: "mic" | "upload"
+}
+
+export function ReadingStep({
+  passage,
+  lang,
+  maxSeconds,
+  recording,
+  onRecording,
+}: {
+  passage: Passage
+  lang: Lang
+  maxSeconds: number
+  recording: Recording | null
+  onRecording: (r: Recording | null) => void
+}) {
+  const { t } = useTranslation()
+  const support = recorderSupport()
+  const recRef = useRef<WavRecorder | null>(null)
+  const [active, setActive] = useState(false)
+  const [elapsed, setElapsed] = useState(0)
+  const [level, setLevel] = useState(0)
+  const [micError, setMicError] = useState<string | null>(null)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!recording) {
+      setPreviewUrl(null)
+      return
+    }
+    const url = URL.createObjectURL(recording.blob)
+    setPreviewUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [recording])
+
+  useEffect(() => {
+    if (!active) return
+    const id = window.setInterval(() => {
+      const e = recRef.current?.elapsedSeconds ?? 0
+      setElapsed(e)
+      if (e >= maxSeconds) void stop()
+    }, 200)
+    return () => window.clearInterval(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, maxSeconds])
+
+  useEffect(() => () => void recRef.current?.cancel(), [])
+
+  async function start() {
+    setMicError(null)
+    onRecording(null)
+    const rec = new WavRecorder()
+    rec.onLevel = (rms) => setLevel(rms)
+    try {
+      await rec.start()
+      recRef.current = rec
+      setElapsed(0)
+      setActive(true)
+    } catch (err) {
+      const reason = (err as Error).message
+      setMicError(reason === "insecure" ? t("assess.needsHttps") : t("assess.micDenied"))
+    }
+  }
+
+  async function stop() {
+    const rec = recRef.current
+    if (!rec) return
+    recRef.current = null
+    setActive(false)
+    setLevel(0)
+    try {
+      const { blob, seconds } = await rec.stop()
+      onRecording({ blob, seconds, source: "mic" })
+    } catch {
+      setMicError(t("errors.generic"))
+    }
+  }
+
+  function onFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0]
+    if (!f) return
+    onRecording({ blob: f, seconds: 0, source: "upload" })
+    e.target.value = ""
+  }
+
+  const isList = passage.mode === "word_list"
+
+  return (
+    <div className="space-y-5">
+      <div className="reading-surface" lang={lang} aria-live="off">
+        {isList ? (
+          <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-center sm:grid-cols-3">
+            {passage.items.map((it, i) => (
+              <span key={i} className="font-bold">
+                {it}
+              </span>
+            ))}
+          </div>
+        ) : (
+          passage.text
+        )}
+      </div>
+
+      <div className="flex flex-col items-center gap-6 pt-2">
+        <RecordRing
+          recording={active}
+          elapsed={elapsed}
+          max={maxSeconds}
+          level={level}
+          onToggle={() => (active ? void stop() : void start())}
+          disabled={!support.ok}
+          labelStart={t("common.start")}
+          labelStop={t("common.stop")}
+        />
+        <div className="h-6 pt-4">{active ? <LevelMeter level={level} /> : null}</div>
+        <p className={cn("text-center text-sm", active ? "font-semibold text-saffron" : "text-muted-foreground")} aria-live="polite">
+          {active ? t("assess.listening") : recording ? `${recording.source === "mic" ? Math.round(recording.seconds) + "s" : recording.blob.type || "file"}` : t("assess.tapStart")}
+        </p>
+        {!support.ok ? <p className="text-center text-sm text-destructive">{support.reason === "insecure" ? t("assess.needsHttps") : t("assess.micDenied")}</p> : null}
+        {micError ? (
+          <p className="text-center text-sm text-destructive" role="alert">
+            {micError}
+          </p>
+        ) : null}
+        {previewUrl && !active ? (
+          <div className="flex w-full items-center gap-2">
+            <audio controls src={previewUrl} className="h-10 flex-1" />
+            <Button variant="outline" size="icon-lg" aria-label={t("progress.rerecord")} onClick={() => onRecording(null)}>
+              <RotateCcwIcon />
+            </Button>
+          </div>
+        ) : null}
+        <div className="w-full">
+          <input ref={fileRef} type="file" accept="audio/wav,audio/x-wav,audio/flac,.wav,.flac" className="hidden" onChange={onFile} />
+          <Button type="button" variant="ghost" className="w-full text-muted-foreground" onClick={() => fileRef.current?.click()} disabled={active}>
+            <UploadIcon /> {t("assess.upload")}
+          </Button>
+          <p className="text-center text-[11px] text-muted-foreground">{t("assess.uploadHint", { seconds: maxSeconds + 15 })}</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function SubmitBar({ disabled, pending, label, onClick }: { disabled: boolean; pending: boolean; label: string; onClick: () => void }) {
+  return (
+    <div className="sticky bottom-0 -mx-4 border-t bg-background/95 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] backdrop-blur">
+      <ChunkyButton disabled={disabled || pending} onClick={onClick}>
+        {label}
+      </ChunkyButton>
+    </div>
+  )
+}

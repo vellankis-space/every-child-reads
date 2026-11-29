@@ -1,0 +1,31 @@
+# Assessment protocol: where to start a child and how to move within one sitting.
+version: "2026.11.1"
+
+# Start level when the child has no previous result (keyed by class/grade).
+start_level_by_grade:
+  1: word
+  2: sentence
+  3: paragraph
+  4: paragraph
+  5: story
+
+# If a previous result exists for the same language, start at that final level.
+start_from_history: true
+
+# After a result the app offers one more reading. final level = highest level passed in the chain.
+on_pass:
+  suggest: up
+  max_level: story
+on_fail:
+  suggest: down
+  min_level: letter
+# Failing the letter-level check places the child at "beginner".
+fail_at_min_level: beginner
+
+max_readings_per_session: 3
+
+# Reading-screen timing (seconds)
+recording:
+  max_seconds: 60
+  item_check_max_seconds: 90
+  countdown_warning_at: 10

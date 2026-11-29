@@ -1,0 +1,105 @@
+# Seed English passages across the ladder (Indian-English early readers).
+# STATUS: DRAFT – review with a primary-school English teacher before Demo Day.
+version: "2026.11.1"
+lang: en
+source: "DRAFT – teacher review pending"
+passages:
+  # ---------------- Letters (item_check) ----------------
+  - slug: en-letter-lower-1
+    level: letter
+    mode: item_check
+    title: "Lowercase letters – 1"
+    topic: letters
+    grade_hint: 1
+    items: [a, b, c, d, e, f, g, h, i, j]
+  - slug: en-letter-lower-2
+    level: letter
+    mode: item_check
+    title: "Lowercase letters – 2"
+    topic: letters
+    grade_hint: 1
+    items: [m, n, o, p, r, s, t, u, v, w]
+
+  # ---------------- CVC words (word_list) ----------------
+  - slug: en-word-cvc-1
+    level: word
+    mode: word_list
+    title: "CVC words – 1"
+    topic: everyday
+    grade_hint: 1
+    items: [cat, dog, sun, pen, cup, hat, pig, bus, red, map]
+  - slug: en-word-cvc-2
+    level: word
+    mode: word_list
+    title: "CVC words – 2"
+    topic: everyday
+    grade_hint: 1
+    items: [bed, fan, lid, mop, nut, jam, hen, fox, wig, bag]
+
+  # ---------------- Sentences (oral_reading) ----------------
+  - slug: en-sentence-cat-1
+    level: sentence
+    mode: oral_reading
+    title: "My cat"
+    topic: pets
+    grade_hint: 1
+    text: >-
+      I see a cat. The cat is black. It sits on a mat. I like my cat.
+  - slug: en-sentence-school-1
+    level: sentence
+    mode: oral_reading
+    title: "My school"
+    topic: school
+    grade_hint: 1
+    text: >-
+      This is my school. My school is big. We play in the ground. We read in the class. I love my school.
+
+  # ---------------- Paragraph (oral_reading) ----------------
+  - slug: en-paragraph-kite-1
+    level: paragraph
+    mode: oral_reading
+    title: "The red kite"
+    topic: play
+    grade_hint: 2
+    text: >-
+      Ravi has a red kite. He takes it to the field. The wind is strong today. The kite goes up and up.
+      Ravi runs with the string. His friend Sita claps her hands. The kite flies above the trees.
+      Ravi is very happy.
+  - slug: en-paragraph-hen-1
+    level: paragraph
+    mode: oral_reading
+    title: "The hen and her chicks"
+    topic: animals
+    grade_hint: 2
+    text: >-
+      Every morning a hen walks in the yard. She has five little chicks. The chicks follow her everywhere.
+      She finds grain for them to eat. When a cat comes near, she spreads her wings. The chicks hide under her.
+      The cat goes away. The hen is a good mother.
+
+  # ---------------- Story (oral_reading) ----------------
+  - slug: en-story-crow-1
+    level: story
+    mode: oral_reading
+    title: "The thirsty crow"
+    topic: fable
+    grade_hint: 3
+    text: >-
+      It was a hot summer day. A crow was very thirsty. He flew here and there looking for water.
+      The ponds were dry. The wells were empty. At last he saw a pot in a garden.
+      There was a little water at the bottom of the pot. The crow put his beak inside, but he could not reach the water.
+      He did not give up. He saw some small stones near the pot. He picked up the stones one by one and dropped them into the pot.
+      The water rose higher and higher. The crow drank the water happily and flew away.
+      If we think calmly, we can solve any problem.
+  - slug: en-story-lion-mouse-1
+    level: story
+    mode: oral_reading
+    title: "The lion and the mouse"
+    topic: fable
+    grade_hint: 3
+    text: >-
+      One day a lion was sleeping in the forest. A little mouse ran over his face.
+      The lion woke up and caught the mouse in his big paw. The mouse was afraid.
+      Please let me go, said the mouse. One day I will help you. The lion laughed, but he let the mouse go.
+      A few days later, hunters caught the lion in a net. The lion roared and roared.
+      The mouse heard him and came running. She cut the net with her sharp teeth. The lion was free.
+      Thank you, little friend, said the lion. Even a small friend can be a big help.

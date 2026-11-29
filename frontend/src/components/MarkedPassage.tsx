@@ -1,0 +1,70 @@
+import { motion, useReducedMotion } from "motion/react"
+
+import type { Lang, WordResult } from "@/lib/types"
+import { cn } from "@/lib/utils"
+
+export function MarkedPassage({
+  words,
+  lang,
+  selected,
+  onSelect,
+  animate = true,
+  className,
+}: {
+  words: WordResult[]
+  lang: Lang
+  selected?: number | null
+  onSelect?: (w: WordResult) => void
+  animate?: boolean
+  className?: string
+}) {
+  const reduce = useReducedMotion()
+  const stagger = animate && !reduce ? 0.035 : 0
+  return (
+    <p
+      lang={lang}
+      className={cn("reading-surface text-[1.35rem] leading-[2.1] md:text-[1.6rem]", className)}
+      aria-label="word by word result"
+    >
+      {words.map((w, i) => {
+        const interactive = !!onSelect && w.mark !== "not_reached"
+        const Comp = interactive ? motion.button : motion.span
+        return (
+          <Comp
+            key={w.index}
+            type={interactive ? "button" : undefined}
+            initial={stagger ? { opacity: 0.15 } : false}
+            animate={{ opacity: 1 }}
+            transition={{ delay: i * stagger, duration: 0.25 }}
+            onClick={interactive ? () => onSelect?.(w) : undefined}
+            className={cn(
+              "mark-word mr-[0.35em] inline-block font-telugu",
+              `mark-${w.mark}`,
+              interactive && "cursor-pointer hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-ring",
+              selected === w.index && "bg-black/10 ring-2 ring-ring",
+            )}
+            data-mark={w.mark}
+            aria-label={`${w.expected}: ${w.mark}${w.heard ? `, heard ${w.heard}` : ""}`}
+          >
+            {w.expected}
+          </Comp>
+        )
+      })}
+    </p>
+  )
+}
+
+const LEGEND: WordResult["mark"][] = ["read", "substituted", "mispronounced", "skipped", "not_reached", "uncertain"]
+
+export function MarkLegend({ t }: { t: (k: string) => string }) {
+  return (
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      {LEGEND.map((m) => (
+        <li key={m} className="flex items-center gap-1.5">
+          <span className={cn("mark-word font-telugu text-sm font-bold", `mark-${m}`)}>అ</span>
+          {t(`results.legend.${m}`)}
+        </li>
+      ))}
+    </ul>
+  )
+}

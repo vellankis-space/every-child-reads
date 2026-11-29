@@ -1,0 +1,62 @@
+# Speech provider registry. Select a profile with ECR_SPEECH_PROFILE (default: "default").
+# Every model is local; swapping a model is an edit here, not a code change.
+version: "2026.11.1"
+
+profiles:
+  default:
+    aligner: mms
+    asr: { te: indicconformer_te, en: whisper_turbo }
+  sravaani:
+    aligner: mms
+    asr: { te: sravaani_te, en: whisper_turbo }
+  light:
+    aligner: mms
+    asr: { te: indicconformer_te_int8, en: whisper_medium }
+  aligner_only:
+    aligner: mms
+    asr: {}
+  fake:
+    aligner: fake
+    asr: { te: fake, en: fake }
+
+providers:
+  mms:
+    kind: mms_aligner
+    model: MahmoudAshraf/mms-300m-1130-forced-aligner   # wav2vec2 MMS-300M CTC + uroman tokeniser (CC-BY-NC 4.0: demo use)
+    dtype: auto            # float16 on cuda, float32 on mps/cpu
+    window_seconds: 30
+    context_seconds: 2
+    star_frequency: segment  # segment | edges | none  (absorbs repetitions / self-corrections)
+
+  indicconformer_te:
+    kind: onnx_asr
+    model: OpenVoiceOS/ai4bharat-indicconformer-te-onnx   # AI4Bharat IndicConformer CTC, Telugu (MIT)
+    quantization: null
+    lang: te
+    max_chunk_seconds: 25
+  indicconformer_te_int8:
+    kind: onnx_asr
+    model: OpenVoiceOS/ai4bharat-indicconformer-te-onnx
+    quantization: int8
+    lang: te
+    max_chunk_seconds: 25
+  sravaani_te:
+    kind: onnx_asr
+    model: OpenVoiceOS/artpark-iisc-vaani-fastconformer-te-onnx   # IISc ARTPARK SraVaani-1.0 (licence: verify)
+    quantization: null
+    lang: te
+    max_chunk_seconds: 25
+
+  whisper_turbo:
+    kind: whisper
+    model: openai/whisper-large-v3-turbo
+    lang: en
+    chunk_seconds: 30
+  whisper_medium:
+    kind: whisper
+    model: openai/whisper-medium
+    lang: en
+    chunk_seconds: 30
+
+  fake:
+    kind: fake

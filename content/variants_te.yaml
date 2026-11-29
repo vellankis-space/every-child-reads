@@ -1,0 +1,27 @@
+# Orthographic equivalence rules applied to BOTH the reference word and the ASR hypothesis
+# before similarity is measured. Each rule is a regex substitution applied in order.
+# Purpose: do not count legitimate spelling variance of the recogniser as a child error.
+version: "2026.11.1"
+rules:
+  # Homorganic nasal + virama before a stop is equivalent to anusvara (పణ్ట ~ పంట, అఙ్క ~ అంక).
+  - pattern: "[\u0c19\u0c1e\u0c23\u0c28\u0c2e]\u0c4d(?=[\u0c15-\u0c2d])"
+    replace: "\u0c02"
+  # Candrabindu and the combining anusvara-above collapse onto anusvara.
+  - pattern: "[\u0c01\u0c04]"
+    replace: "\u0c02"
+  # Length marks are presentation forms; drop them for matching.
+  - pattern: "[\u0c55\u0c56]"
+    replace: ""
+  # Nukta is not used in standard Telugu orthography.
+  - pattern: "\u0c3c"
+    replace: ""
+  # ఱ is read as ర by most children and recognisers.
+  - pattern: "\u0c31"
+    replace: "\u0c30"
+  # Archaic/alternate letters ౘ ౙ ౚ -> చ జ ఱ(ర)
+  - pattern: "\u0c58"
+    replace: "\u0c1a"
+  - pattern: "\u0c59"
+    replace: "\u0c1c"
+  - pattern: "\u0c5a"
+    replace: "\u0c30"
