@@ -1,9 +1,10 @@
 """Pre-download every model referenced by a speech profile so Demo Day needs no internet.
 
-Usage (from repo root, on the inference machine with the `speech` extra installed):
-    cd backend && uv run python ../scripts/download_models.py [--profile default] [--all]
+Usage (from backend/, on the inference machine with the `speech` extra installed):
+    uv run python ../scripts/download_models.py [--profile default] [--all]
 
-Models are cached under backend/models (ECR_MODELS_DIR) and the Hugging Face cache.
+ONNX models go to backend/models/onnx (one folder per quantization); transformers models go to the
+Hugging Face cache (~/.cache/huggingface). Only the files the app loads are fetched.
 """
 
 from __future__ import annotations
@@ -16,8 +17,10 @@ from pathlib import Path
 BACKEND = Path(__file__).resolve().parents[1] / "backend"
 sys.path.insert(0, str(BACKEND))
 
-from app.config import get_settings  # noqa: E402
 from app.content import get_content  # noqa: E402
+
+# transformers loads safetensors weights + configs/tokenizers; skip pytorch_model.bin duplicates etc.
+HF_WEIGHT_PATTERNS = ["*.json", "*.safetensors", "*.txt", "*.model", "*.tiktoken"]
 
 
 def download(name: str, spec: dict) -> None:
@@ -26,21 +29,19 @@ def download(name: str, spec: dict) -> None:
     if kind == "fake" or not model:
         return
     print(f"-> {name}: {kind} {model}")
-    if kind == "mms_aligner":
+    if kind in {"mms_aligner", "whisper"}:
         from huggingface_hub import snapshot_download
 
-        snapshot_download(model)
-    elif kind == "whisper":
-        from huggingface_hub import snapshot_download
-
-        snapshot_download(model, allow_patterns=["*.json", "*.safetensors", "*.txt", "*.model", "*.tiktoken"])
+        snapshot_download(model, allow_patterns=HF_WEIGHT_PATTERNS)
     elif kind == "onnx_asr":
         import onnx_asr
+        from app.speech.onnx_asr_provider import onnx_local_dir
 
-        safe = model.replace("/", "__")
-        path = get_settings().models_dir / "onnx" / safe
+        path = onnx_local_dir(model, spec.get("quantization"))
         path.parent.mkdir(parents=True, exist_ok=True)
         onnx_asr.load_model(model, str(path), quantization=spec.get("quantization"), providers=["CPUExecutionProvider"])
+    else:
+        raise ValueError(f"unknown provider kind: {kind}")
     print("   ok")
 
 
@@ -56,9 +57,19 @@ def main() -> None:
     else:
         prof = speech.profiles[args.profile]
         names = [prof.aligner, *prof.asr.values()]
+
+    failed: dict[str, str] = {}
     for name in dict.fromkeys(names):
         spec = speech.providers[name]
-        download(name, {"kind": spec.kind, **spec.extra()})
+        try:
+            download(name, {"kind": spec.kind, **spec.extra()})
+        except Exception as exc:  # keep going so one bad provider doesn't hide the rest
+            failed[name] = f"{type(exc).__name__}: {exc}"
+            print(f"   FAILED: {name}: {failed[name]}")
+
+    if failed:
+        print(f"\n{len(failed)} provider(s) failed: {', '.join(failed)}")
+        sys.exit(1)
     print("All models present.")
 
 

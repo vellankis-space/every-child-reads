@@ -14,3 +14,13 @@ build/
 
 # local-only artefacts
 *.pdf
+
+# runtime data, model cache, local certs (see README §1, §3)
+backend/data/
+backend/models/
+*.pem
+qr.png
+
+# Playwright output
+frontend/test-results/
+frontend/playwright-report/
