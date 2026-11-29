@@ -18,7 +18,11 @@ every-child-reads/
 
 ---
 
-## 1. Quick start (Mac mini / any Linux box)
+## 1. Quick start (Apple-silicon Mac mini / any Linux box)
+
+> **Intel Macs cannot install `--extra speech`**: `uv.lock` pins torch / torchaudio / onnxruntime
+> versions that ship macOS wheels for arm64 only. On an Intel Mac use `uv sync --group dev`
+> (fake speech profile: tests, UI work) and run the real models on the Apple-silicon mini.
 
 ```bash
 # tools
@@ -47,10 +51,11 @@ Windows (authoring only): `python -m pip install --user uv`, then `python -m uv 
 
 ---
 
-## 2. Phones need HTTPS for the microphone — three ways to serve
+## 2. Phones need HTTPS for the microphone — ways to serve
 
 | Path | When | How |
 |---|---|---|
+| **Home Mac mini + Cloudflare named tunnel** (Demo Day setup) | mini stays at home; stable URL for a printed QR | On the mini, once: `cloudflared tunnel login` → `cloudflared tunnel create ecr` → `cloudflared tunnel route dns ecr ecr.<domain>` → write `~/.cloudflared/config.yml` (below) → `sudo cloudflared service install`. Set `ECR_COOKIE_SECURE=true`. Bind uvicorn to `127.0.0.1:8000`. |
 | **Cloudflare quick tunnel** | venue Wi-Fi has internet | `cloudflared tunnel --url http://localhost:8000` → open the printed `https://…trycloudflare.com` URL on the phone |
 | **Offline hotspot + mkcert** | no internet at the venue | macOS: System Settings → Sharing → Internet Sharing (share Ethernet/Wi-Fi to Wi-Fi). `mkcert -install && mkcert <mac-lan-ip>` then `uv run uvicorn app.main:app --host 0.0.0.0 --port 8443 --ssl-keyfile <ip>-key.pem --ssl-certfile <ip>.pem`. Install the mkcert root CA on the demo phone once (`mkcert -CAROOT`). |
 | **Laptop only** | last resort | open `http://localhost:8000` on the Mac itself; `localhost` is treated as secure, the Mac's mic works. The results screen projects fine. |
@@ -58,6 +63,17 @@ Windows (authoring only): `python -m pip install --user uv`, then `python -m uv 
 Open the URL in **Chrome (Android) or Safari (iOS)** — chat-app in-app browsers block the microphone.
 Print the URL as a QR code: `uv run python -c "import qrcode;qrcode.make('https://<url>').save('qr.png')"`.
 Keep the Mac awake during the demo: `caffeinate -dis`.
+
+`~/.cloudflared/config.yml` for the named tunnel:
+
+```yaml
+tunnel: ecr
+credentials-file: /Users/<you>/.cloudflared/<tunnel-id>.json
+ingress:
+  - hostname: ecr.<domain>
+    service: http://localhost:8000
+  - service: http_status:404
+```
 
 ---
 
@@ -152,6 +168,7 @@ stamped on every result.
 | `ECR_ASR_ENABLED` | `true` | turn ASR off → aligner-only |
 | `ECR_AUDIO_RETENTION_DAYS` | `7` | recordings auto-deleted after this (research-consent recordings kept) |
 | `ECR_WARMUP_ON_STARTUP` | `false` | load models when the server starts |
+| `ECR_COOKIE_SECURE` | `false` | set `true` when served over HTTPS (tunnel / mkcert) |
 | `ECR_DATABASE_URL` | `sqlite:///…/data/ecr.db` | swap for Postgres later |
 
 ---
@@ -173,16 +190,21 @@ npm run e2e                        # Playwright with a fake microphone (needs a 
 
 ---
 
-## 9. Demo Day run-book (T-Hub, 1 Dec)
+## 9. Demo Day run-book (T-Hub, 1 Dec) — Mac mini at home, Cloudflare named tunnel
 
-1. Night before: `download_models.py`, `seed_demo.py --reset`, `npm run build`, run `bench_latency.py`
-   on the rehearsal clips, print the QR, charge the phone, copy fallback WAVs to the phone.
-2. 30 min before: start uvicorn, `caffeinate -dis`, Me → **Warm up models**, open the URL on the phone,
-   record one test reading end-to-end.
-3. Script: volunteer reads the Class-3 Telugu story → results → practice sheet; then the English
-   paragraph; then DEO drill-down District → Mandal → School → Class on the laptop.
-4. If the mic fails: **Upload a recording instead** with a fallback WAV. If the tunnel fails: hotspot
-   path (§2). If a model is slow: `ECR_SPEECH_PROFILE=light`.
+1. Night before (on the mini, via remote access): `git pull`, `uv sync --extra speech --group dev`,
+   `download_models.py`, `seed_demo.py --reset`, `npm ci && npm run build`, run `bench_latency.py`
+   on the fixture clips (target ≤ 10 s). Energy settings: prevent sleep, restart after power failure.
+   Print the QR for `https://ecr.<domain>`, charge the phone, copy fallback WAVs to the phone.
+2. 30 min before (remote): start
+   `HF_HUB_OFFLINE=1 caffeinate -dis uv run uvicorn app.main:app --host 127.0.0.1 --port 8000`,
+   confirm the `cloudflared` service is up, Me → **Warm up models**, open the URL on the phone over
+   mobile data, record one test reading end-to-end.
+3. Script: volunteer reads the Class-3 Telugu story → results (word marks, replay) → practice sheet
+   PDF; then the English paragraph; then DEO drill-down District → Mandal → School → Class.
+4. If the mic fails: **Upload a recording instead** with a fallback WAV. If a model is slow: restart with
+   `ECR_SPEECH_PROFILE=light`. If the mini / home internet is unreachable: slides only (no local
+   fallback — the Intel laptop cannot run the models).
 
 ## 10. Honest notes
 
@@ -190,4 +212,6 @@ npm run e2e                        # Playwright with a fake microphone (needs a 
   calibrated on consented child recordings before any claim.
 * Seed passages are AI-drafted; a native Telugu teacher must review `content/passages/te.yaml`.
 * MMS aligner weights are CC-BY-NC; replace with the MIT native-script aligner before procurement.
-* Deferred vs. the deck: WhatsApp delivery, Telugu TTS voice note, comprehension questions, Flutter app.
+* Deferred to the pilot: WhatsApp delivery, Telugu TTS voice note, comprehension questions. The
+  teacher app is an installable PWA (no Flutter app).
+* `ECR_HF_OFFLINE` is defined in `config.py` but not wired up; use `HF_HUB_OFFLINE=1` instead.

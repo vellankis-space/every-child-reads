@@ -115,9 +115,13 @@ def seeded(db, content) -> dict:
 
 @pytest.fixture()
 def client(seeded):
+    from app import jobs
     from app.main import app
     from fastapi.testclient import TestClient
 
+    # Each TestClient runs its own event loop; a queue left over from a previous client has
+    # workers bound to a dead loop, so jobs would sit in "queued" forever.
+    jobs._queue = None
     with TestClient(app) as c:
         c.post("/api/auth/pin", json={"pin": "1234"})
         yield c

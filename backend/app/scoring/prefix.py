@@ -76,10 +76,19 @@ def align_hypothesis(
             left = dp[i][j - 1] + GAP
             best = max(diag, up, left)
             dp[i][j] = best
-            back[i][j] = 1 if best == diag else (2 if best == up else 3)
+            # Tie-break (traceback runs end -> start): prefer a reference gap over a pairing so a
+            # substitution attaches to the *earliest* reference word it could replace, e.g.
+            # "the cat is black" / "the dog black" -> cat~dog, "is" skipped (not cat skipped, is~dog).
+            back[i][j] = 2 if best == up else (1 if best == diag else 3)
+
+    # Semi-global end: the child may stop anywhere, so the unread reference tail is free.
+    # End the alignment at the reference position with the best score once the whole
+    # hypothesis is consumed (earliest on ties). Without this, every trailing reference gap
+    # costs the same wherever a substitution sits, and it drifts to an arbitrary later word.
+    end_i = max(range(n + 1), key=lambda k: (dp[k][m], -k))
 
     # traceback
-    i, j = n, m
+    i, j = end_i, m
     while i > 0 or j > 0:
         move = back[i][j]
         if move == 1:

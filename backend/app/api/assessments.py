@@ -21,6 +21,7 @@ from ..models import (
     Passage,
     PassageStatus,
     Student,
+    as_utc,
 )
 from ..recommend.pdf import render_sheet_pdf
 from ..recommend.sheet import build_sheet
@@ -232,7 +233,7 @@ def override_level(assessment_id: int, body: OverrideIn, db: DbDep, user: UserDe
 
 def _clip_or_410(a: Assessment):
     now = datetime.now(UTC)
-    if not a.audio_path or (a.audio_expires_at and a.audio_expires_at < now):
+    if not a.audio_path or (a.audio_expires_at and as_utc(a.audio_expires_at) < now):
         raise HTTPException(status.HTTP_410_GONE, "audio no longer retained")
     try:
         return load_wav(a.audio_path)

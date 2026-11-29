@@ -47,7 +47,8 @@ def test_score_reading_marks_not_reached_and_substituted(content):
     marks = [w.mark for w in out.words]
     assert marks[0] == "read"
     assert "not_reached" in marks
-    assert marks[9] in {"substituted", "uncertain"}  # field -> park
+    assert marks[10] in {"substituted", "uncertain"}  # field -> park (index 9 is "the")
+    assert out.words[10].heard == "park"
     assert out.outcome is not None and out.outcome.words_attempted >= 9
     assert out.outcome.wcpm is not None
     FakeSpeech.script = {}
@@ -57,7 +58,8 @@ def test_score_reading_aligner_only_never_says_skipped(content):
     passage = next(p for p in content.seed_passages("te").passages if p.slug == "te-sentence-badi-1")
     fz = freeze_passage(content, lang="te", level="sentence", mode="oral_reading", text=passage.text)
     FakeSpeech.script = {"scores": {1: 0.05, 2: 0.1}, "default_score": 0.9}
-    reg = SpeechRegistry("aligner_only")
+    reg = SpeechRegistry("fake")
+    reg.asr_enabled = False  # aligner-only path, with the fake aligner (no torch needed)
     out = score_reading(
         _clip(), fz.tokens, lang="te", level="sentence", mode="oral_reading", content=content, registry=reg
     )

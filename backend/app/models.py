@@ -27,6 +27,13 @@ def utcnow() -> datetime:
     return datetime.now(UTC)
 
 
+def as_utc(value: datetime | None) -> datetime | None:
+    """SQLite drops tzinfo on read; treat naive stored datetimes as UTC so comparisons work."""
+    if value is None or value.tzinfo is not None:
+        return value
+    return value.replace(tzinfo=UTC)
+
+
 class Role(enum.StrEnum):
     teacher = "teacher"
     hm = "hm"

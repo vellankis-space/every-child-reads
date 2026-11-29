@@ -14,6 +14,7 @@ from .models import (
     Student,
     User,
     WordResult,
+    as_utc,
 )
 from .recommend.tarl import activity_for, activity_json, group_for
 
@@ -150,7 +151,7 @@ def assessment_json(
     next_passage_id: int | None = None,
 ) -> dict:
     now = datetime.now(UTC)
-    audio_available = bool(a.audio_path) and (a.audio_expires_at is None or a.audio_expires_at > now)
+    audio_available = bool(a.audio_path) and (a.audio_expires_at is None or as_utc(a.audio_expires_at) > now)
     d = {
         "id": a.id,
         "student": student_json(a.student) if a.student else None,
