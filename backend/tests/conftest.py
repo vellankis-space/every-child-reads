@@ -16,6 +16,8 @@ os.environ.setdefault("ECR_DATA_DIR", str(_TMP))
 os.environ.setdefault("ECR_AUDIO_DIR", str(_TMP / "audio"))
 os.environ.setdefault("ECR_SPEECH_PROFILE", "fake")
 os.environ.setdefault("ECR_DEMO_PIN", "1234")
+# The test client speaks plain HTTP; a Secure cookie from a demo-machine .env would be dropped.
+os.environ.setdefault("ECR_COOKIE_SECURE", "false")
 
 from app.content import get_content  # noqa: E402
 from app.content.passages import freeze_passage  # noqa: E402

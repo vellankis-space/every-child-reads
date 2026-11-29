@@ -95,7 +95,8 @@ the validator over all seed passages.
 
 ## Gotchas
 - Intel Macs can't install the `speech` extra; run real models on Apple silicon or Linux.
-- `ECR_HF_OFFLINE` is defined but not wired up; set `HF_HUB_OFFLINE=1` in the environment instead.
+- `ECR_HF_OFFLINE=true` sets `HF_HUB_OFFLINE=1` in `get_settings()`; it only works because model imports are lazy.
+- onnx-asr treats an existing local folder as offline, so `onnx_local_dir()` gives each quantization its own folder.
 - The MMS aligner weights are CC-BY-NC (demo only).
 - The Telugu seed passages are AI-drafted and awaiting native review.
 - All seeded schools, children and results are synthetic.

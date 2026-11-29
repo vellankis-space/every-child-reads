@@ -48,8 +48,13 @@ async def lifespan(app: FastAPI):
     if settings.warmup_on_startup:
         from .speech.registry import get_registry
 
+        def _warmup_done(fut: asyncio.Future) -> None:
+            # warmup() logs its own per-provider result; this catches anything it didn't.
+            if not fut.cancelled() and fut.exception() is not None:
+                log.error("startup speech warmup crashed", exc_info=fut.exception())
+
         loop = asyncio.get_running_loop()
-        loop.run_in_executor(None, get_registry().warmup)
+        loop.run_in_executor(None, get_registry().warmup).add_done_callback(_warmup_done)
     log.info("Every Child Reads %s ready (profile=%s)", __version__, settings.speech_profile)
     try:
         yield

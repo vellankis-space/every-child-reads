@@ -112,28 +112,52 @@ class SpeechRegistry:
         }
 
     def warmup(self) -> dict:
-        """Load every provider in the profile and run a one-second silent clip through it."""
+        """Load every provider in the profile and run a one-second silent clip through each ASR.
+
+        Each provider is tried independently: one that fails is reported in ``errors`` and the
+        others still load, so the caller sees exactly what is broken instead of a bare 500.
+        """
         timings: dict[str, float] = {}
+        errors: dict[str, str] = {}
         silence = np.zeros(SAMPLE_RATE, dtype=np.float32)
-        with inference_lock:
+
+        def attempt(label: str, name: str, fn) -> bool:
             t0 = time.perf_counter()
-            al = self.aligner()
-            al.load()
-            timings[f"load:{al.name}"] = round(time.perf_counter() - t0, 2)
+            try:
+                fn()
+            except Exception as exc:
+                log.exception("warmup %s failed for %s", label, name)
+                errors[name] = f"{label}: {type(exc).__name__}: {exc}"[:200]
+                return False
+            finally:
+                timings[f"{label}:{name}"] = round(time.perf_counter() - t0, 2)
+            return True
+
+        with inference_lock:
+            try:
+                al = self.aligner()
+            except Exception as exc:
+                log.exception("warmup could not build aligner %s", self.profile.aligner)
+                errors[self.profile.aligner] = f"build: {type(exc).__name__}: {exc}"[:200]
+            else:
+                attempt("load", al.name, al.load)
             for lang in ("te", "en"):
-                tr = self.transcriber(lang)
-                if tr is None:
-                    continue
-                t0 = time.perf_counter()
-                tr.load()
-                timings[f"load:{tr.name}"] = round(time.perf_counter() - t0, 2)
-                t0 = time.perf_counter()
                 try:
-                    tr.transcribe(silence, SAMPLE_RATE, lang)
-                except Exception as exc:  # pragma: no cover - model specific
-                    log.warning("warmup transcribe failed for %s: %s", tr.name, exc)
-                timings[f"infer:{tr.name}"] = round(time.perf_counter() - t0, 2)
-        return {"ok": True, "timings": timings, "status": self.status()}
+                    tr = self.transcriber(lang)
+                except Exception as exc:
+                    name = self.profile.asr.get(lang, lang)
+                    log.exception("warmup could not build transcriber %s", name)
+                    errors[name] = f"build: {type(exc).__name__}: {exc}"[:200]
+                    continue
+                if tr is None or tr.name in errors:
+                    continue
+                if attempt("load", tr.name, tr.load):
+                    attempt("infer", tr.name, lambda tr=tr, lang=lang: tr.transcribe(silence, SAMPLE_RATE, lang))
+        if errors:
+            log.warning("speech warmup finished with errors: %s", errors)
+        else:
+            log.info("speech warmup ok: %s", timings)
+        return {"ok": not errors, "timings": timings, "errors": errors, "status": self.status()}
 
 
 @lru_cache

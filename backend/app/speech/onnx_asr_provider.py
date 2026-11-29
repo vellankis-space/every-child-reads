@@ -21,6 +21,18 @@ log = logging.getLogger(__name__)
 WORD_MARKERS = ("\u2581", " ")  # sentencepiece word boundary / explicit space tokens
 
 
+def onnx_local_dir(model: str, quantization: str | None = None) -> Path:
+    """Local folder for an onnx-asr model, one per quantization.
+
+    onnx-asr treats an existing folder as offline, so fp32 and int8 builds of the same repo must not
+    share one: the second would never be downloaded. fp32 keeps the original, unsuffixed path.
+    """
+    safe = model.replace("/", "__")
+    if quantization:
+        safe = f"{safe}--{quantization}"
+    return get_settings().models_dir / "onnx" / safe
+
+
 def tokens_to_words(
     tokens: list[str], timestamps: list[float] | None, logprobs: list[float] | None, end_pad: float = 0.08
 ) -> list[TranscriptWord]:
@@ -79,8 +91,7 @@ class OnnxAsrTranscriber:
         self._model = None
 
     def _local_dir(self) -> Path:
-        safe = self.model_id.replace("/", "__")
-        return get_settings().models_dir / "onnx" / safe
+        return onnx_local_dir(self.model_id, self.quantization)
 
     def load(self) -> None:
         if self._model is not None:
