@@ -6,6 +6,8 @@ teacher sees the NIPUN/ASER reading level, WCPM, every word marked (read / subst
 skipped / not reached / uncertain), recurring akshara patterns, the TaRL group with a 10-minute activity,
 and a printable practice sheet. HM / MEO / DEO dashboards roll the results up from class to district.
 
+> **Demo Day checklist and hand-off: see [`DEMO_DAY_PLAN.md`](DEMO_DAY_PLAN.md).**
+
 **Everything runs on one machine. No hosted API is called — audio and child data never leave the device.**
 
 ```
