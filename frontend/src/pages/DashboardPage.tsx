@@ -64,7 +64,8 @@ export function DashboardPage() {
             ))}
           </nav>
         </div>
-        <div className="grid w-full grid-cols-2 gap-2 md:flex md:w-auto md:flex-wrap md:items-center">
+        {/* Language takes only what it needs so the cycle name ("Cycle 2 · Midline") isn't clipped; stacked below 360 px. */}
+        <div className="grid w-full grid-cols-1 gap-2 min-[360px]:grid-cols-[auto_1fr] md:flex md:w-auto md:flex-wrap md:items-center">
           <Select value={lang} onValueChange={(v) => setParam("lang", v)}>
             <SelectTrigger className="h-9 w-full md:w-32" aria-label={t("common.language")}>
               <SelectValue />
@@ -86,7 +87,7 @@ export function DashboardPage() {
               ))}
             </SelectContent>
           </Select>
-          <Button asChild variant="outline" size="sm" className="col-span-2">
+          <Button asChild variant="outline" size="sm" className="col-span-full">
             <a href={exportHref} download>
               <DownloadIcon /> {t("dashboard.exportCsv")}
             </a>

@@ -76,7 +76,9 @@ export function AppShell() {
         {!fullscreen ? (
           <header className="no-print sticky top-0 z-20 flex items-center justify-between gap-3 border-b bg-background/90 px-4 py-2 backdrop-blur short:static short:py-1 lg:hidden">
             <div className="min-w-0">
-              <div className="truncate font-heading text-lg font-extrabold text-saffron max-[359px]:text-base">{t("app.name")}</div>
+              {/* Wrap rather than cut the (long, Telugu) app name next to the 44 px language toggle. No overflow
+                  clipping and a normal line height: Telugu vowel signs rise above the line box and would be cut off. */}
+              <div className="font-heading text-lg leading-snug font-extrabold break-words text-saffron max-[359px]:text-base">{t("app.name")}</div>
               <div className="truncate text-[11px] text-muted-foreground">{bi(user.name)}</div>
             </div>
             <LangToggle />
