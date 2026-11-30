@@ -42,10 +42,11 @@ export function LevelBadge({
   return (
     <span
       data-level={level}
-      className={cn("inline-flex items-center gap-1.5 rounded-full font-heading font-bold text-white", sizes, className)}
+      className={cn("inline-flex items-center gap-1.5 rounded-full font-heading leading-none font-bold whitespace-nowrap text-white", sizes, className)}
       style={{ backgroundColor: color }}
     >
-      {label}
+      {/* Baloo reserves tall ascent (Telugu vowel signs), so a centred line box reads high: nudge the ink down. */}
+      <span className="translate-y-[0.1em]">{label}</span>
     </span>
   )
 }

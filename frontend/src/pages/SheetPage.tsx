@@ -29,18 +29,19 @@ export function SheetPage() {
             <ArrowLeftIcon />
           </Link>
         </Button>
-        <h1 className="flex-1 font-heading text-2xl font-extrabold">{t("sheet.title")}</h1>
-        <Button variant="outline" onClick={() => window.print()} aria-label="print">
+        <h1 className="min-w-0 flex-1 font-heading text-xl font-extrabold sm:text-2xl">{t("sheet.title")}</h1>
+        <Button variant="outline" size="icon" onClick={() => window.print()} aria-label="print">
           <PrinterIcon />
         </Button>
-        <Button asChild>
-          <a href={`/api/assessments/${id}/sheet.pdf`} download>
-            <DownloadIcon /> {t("sheet.downloadPdf")}
+        <Button asChild className="max-[359px]:min-w-11">
+          <a href={`/api/assessments/${id}/sheet.pdf`} download aria-label={t("sheet.downloadPdf")}>
+            <DownloadIcon /> <span className="max-[359px]:hidden">{t("sheet.downloadPdf")}</span>
           </a>
         </Button>
       </div>
 
-      <article className="space-y-5 rounded-3xl border bg-card p-5 print:border-0 print:p-0">
+      {/* Phones: no outer frame, so the passage and word lists get the full width. */}
+      <article className="space-y-5 rounded-3xl bg-card sm:border sm:p-5 print:border-0 print:p-0 max-sm:bg-transparent">
         <header className="rounded-2xl bg-cream p-4">
           <div className="font-heading text-2xl font-extrabold">
             {s.title.te} · {s.title.en}

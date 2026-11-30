@@ -44,6 +44,9 @@ export function ResultsView({ a }: { a: Assessment }) {
     return target && target !== "beginner" ? target : null
   }, [meta, r.suggestion, a.level_attempted])
 
+  const attemptedLabel = meta ? (a.lang === "en" ? meta.levels[a.level_attempted]?.label_en_ladder : bi(meta.levels[a.level_attempted]?.label)) : a.level_attempted
+  const coverage = (r.quality as { coverage?: number } | undefined)?.coverage
+
   return (
     <div className="space-y-6">
       {/* Level card */}
@@ -65,15 +68,18 @@ export function ResultsView({ a }: { a: Assessment }) {
             <ShieldCheckIcon className="size-3.5" /> {t("results.overridden")}
           </div>
         ) : null}
-        {r.improved && r.previous_level ? (
+        {r.improved && r.previous_level && r.passed ? (
           <div className="mt-2 inline-block rounded-full bg-mark-read/10 px-3 py-1 text-sm font-bold text-mark-read">
             {t("results.levelUp", { from: bi(meta?.levels[r.previous_level]?.label) })}
           </div>
         ) : null}
         <div className={cn("mt-3 text-sm font-semibold", r.passed ? "text-mark-read" : "text-mark-substituted")}>
-          {r.passed ? t("results.passed") : t("results.notPassed")}
+          {t(r.passed ? "results.passed" : "results.notPassed", { level: attemptedLabel })}
         </div>
-        <button type="button" onClick={() => setOverrideOpen(true)} className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground underline-offset-4 hover:underline">
+        {typeof coverage === "number" && coverage < 0.8 && a.audio_duration_s !== null && a.audio_duration_s < 59 ? (
+          <div className="mt-1 text-xs text-muted-foreground">{t("results.stoppedEarly", { pct: Math.round(coverage * 100) })}</div>
+        ) : null}
+        <button type="button" onClick={() => setOverrideOpen(true)} className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-xs font-semibold text-muted-foreground underline-offset-4 hover:underline">
           <PencilIcon className="size-3.5" /> {t("results.override")}
         </button>
       </motion.section>

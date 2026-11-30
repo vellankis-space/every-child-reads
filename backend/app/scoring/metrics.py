@@ -28,6 +28,7 @@ class Outcome:
     passed: bool
     level: str
     suggestion: str | None
+    coverage: float | None = None
 
 
 def read_duration(words: list[ScoredWord], fallback: float, min_seconds: float = 1.0) -> float:
@@ -60,6 +61,17 @@ def compute_outcome(
     if passed and crit and crit.wcpm_min is not None and wcpm is not None:
         passed = wcpm >= crit.wcpm_min
 
+    # A child who stops early has not shown they can read this level, however fluent the
+    # part they read was. Exempt readings cut off by the protocol's time limit.
+    coverage: float | None = None
+    if mode != "item_check" and words:
+        reached = sum(1 for w in words if w.mark != WordMark.not_reached.value)
+        coverage = round(reached / len(words), 3)
+        time_limit = content.protocol.recording.max_seconds
+        timed_out = audio_duration >= time_limit - 1.0
+        if passed and not timed_out and coverage < content.levels.scoring.min_coverage:
+            passed = False
+
     ladder = content.levels
     proto = content.protocol
     if passed:
@@ -84,4 +96,5 @@ def compute_outcome(
         passed,
         level,
         suggestion,
+        coverage,
     )

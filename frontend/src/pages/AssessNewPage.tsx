@@ -1,10 +1,11 @@
+import { useQueryClient } from "@tanstack/react-query"
 import { ArrowLeftIcon } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useSearchParams } from "react-router"
 import { toast } from "sonner"
 
-import { useCreateAssessment, useMeta, usePassage, useStudent, useSuggest } from "@/api/hooks"
+import { keys, useCreateAssessment, useMeta, usePassage, useStudent, useSuggest } from "@/api/hooks"
 import { ChunkyButton } from "@/components/ChunkyButton"
 import { ErrorState, Loading } from "@/components/States"
 import { Button } from "@/components/ui/button"
@@ -22,6 +23,7 @@ export function AssessNewPage() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const studentId = Number(params.get("student"))
+  const qc = useQueryClient()
   const presetLang = params.get("lang") as Lang | null
   const presetPassage = params.get("passage") ? Number(params.get("passage")) : null
   const parentId = params.get("parent") ? Number(params.get("parent")) : null
@@ -98,6 +100,9 @@ export function AssessNewPage() {
       const created = await create.mutateAsync(form)
       if (passage.mode === "item_check") {
         const done = await api.post<Assessment>(`/api/assessments/${created.id}/items`, { marks })
+        // The create call cached the *draft*; replace it so the result page shows the outcome.
+        qc.setQueryData(keys.assessment(done.id), done)
+        void qc.invalidateQueries({ queryKey: keys.student(studentId) })
         navigate(`/assessments/${done.id}`, { replace: true })
       } else {
         navigate(`/assessments/${created.id}`, { replace: true })
@@ -119,8 +124,8 @@ export function AssessNewPage() {
     (step === "consent" && consent)
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-5 pb-4">
-      <div className="flex items-center gap-2 pt-1">
+    <div className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-5 pb-4 short:gap-2 short:pb-0">
+      <div className="flex items-center gap-2 pt-1 short:pt-0">
         <Button variant="ghost" size="icon" aria-label={t("common.back")} onClick={goBack}>
           <ArrowLeftIcon />
         </Button>
@@ -151,7 +156,14 @@ export function AssessNewPage() {
           passage.mode === "item_check" ? (
             <ItemCheckStep items={passage.items} marks={marks} lang={lang} onMark={(i, m) => setMarks((ms) => ms.map((x, k) => (k === i ? m : x)))} />
           ) : (
-            <ReadingStep passage={passage} lang={lang} maxSeconds={maxSeconds} recording={recording} onRecording={setRecording} />
+            <ReadingStep
+              passage={passage}
+              lang={lang}
+              maxSeconds={maxSeconds}
+              recording={recording}
+              onRecording={setRecording}
+              submit={{ pending: busy || create.isPending, label: busy ? t("assess.submitting") : t("assess.submit"), onClick: () => void submit() }}
+            />
           )
         ) : null}
       </div>
@@ -162,14 +174,14 @@ export function AssessNewPage() {
             {t("common.next")}
           </ChunkyButton>
         </div>
-      ) : (
+      ) : passage?.mode === "item_check" ? (
         <SubmitBar
-          disabled={passage?.mode === "item_check" ? marks.every((m) => m === "skipped") : !recording}
+          disabled={marks.every((m) => m === "skipped")}
           pending={busy || create.isPending}
-          label={busy ? t("assess.submitting") : passage?.mode === "item_check" ? t("assess.finishItems") : t("assess.submit")}
+          label={busy ? t("assess.submitting") : t("assess.finishItems")}
           onClick={() => void submit()}
         />
-      )}
+      ) : null}
     </div>
   )
 }

@@ -1,5 +1,8 @@
 {
-  "app": { "name": "Every Child Reads", "tagline": "Telugu & English reading assessment · TaRL companion" },
+  "app": {
+    "name": "Every Child Reads",
+    "tagline": "Telugu & English reading assessment · TaRL companion"
+  },
   "nav": {
     "home": "Home",
     "classes": "Classes",
@@ -32,8 +35,8 @@
     "seconds": "s",
     "minutes": "min",
     "demoData": "DEMO DATA — synthetic schools and children",
-    "onDevice": "Processed on this device",
-    "scoredIn": "scored in {{seconds}} s · on this device",
+    "onDevice": "Processed on our own server · no cloud AI",
+    "scoredIn": "scored in {{seconds}} s · on our server",
     "language": "Language",
     "telugu": "Telugu",
     "english": "English"
@@ -48,7 +51,13 @@
   "login": {
     "title": "Who are you today?",
     "subtitle": "Pick a persona. Each one sees only its part of the hierarchy.",
-    "role": { "teacher": "Teacher", "hm": "Headmaster", "meo": "MEO", "deo": "DEO", "admin": "Admin" }
+    "role": {
+      "teacher": "Teacher",
+      "hm": "Headmaster",
+      "meo": "MEO",
+      "deo": "DEO",
+      "admin": "Admin"
+    }
   },
   "home": {
     "greeting": "Namaste, {{name}}",
@@ -60,7 +69,8 @@
     "openDashboard": "Open dashboard",
     "recent": "Recent assessments",
     "noRecent": "No assessments yet. Tap “Assess” to begin.",
-    "pickClass": "Pick a class"
+    "pickClass": "Pick a class",
+    "notThisCycle": "Not assessed this cycle"
   },
   "classes": {
     "title": "Classes",
@@ -87,7 +97,7 @@
     "becauseGrade": "based on the class",
     "otherLevels": "Other levels",
     "consentTitle": "Consent",
-    "consentText": "I confirm that the school holds the parent’s consent for this child’s reading to be recorded and assessed (DPDP §9). The recording is processed on this device and deleted after {{days}} days.",
+    "consentText": "I confirm that the school holds the parent’s consent for this child’s reading to be recorded and assessed (DPDP §9). The recording is processed on our own server (no cloud AI services) and deleted after {{days}} days.",
     "researchConsent": "Parent has also consented to keep this recording for improving the model (research set)",
     "readingTitle": "Read aloud",
     "readingHint": "Hold the phone so the child can read. Tap Start, then Stop when done.",
@@ -120,9 +130,10 @@
     "reason": {
       "silence": "We could not hear any speech.",
       "too_short": "The recording was too short.",
-      "nothing_recognised": "No words from the passage were recognised. Check the passage and try again.",
+      "nothing_recognised": "None of the passage words were heard. Make sure the child reads the passage shown, then record again.",
       "low_confidence": "The audio did not match the passage well enough.",
-      "alignment_failed": "The passage could not be aligned to the audio."
+      "alignment_failed": "The passage could not be aligned to the audio.",
+      "unclear_audio": "The recording was unclear (noise, humming or music). Record again close to the child, somewhere quiet."
     },
     "rerecord": "Record again"
   },
@@ -134,8 +145,8 @@
     "accuracy": "Accuracy",
     "wordsRead": "Words read",
     "attempted": "attempted",
-    "passed": "Passed this level",
-    "notPassed": "Not yet at this level",
+    "passed": "Passed the {{level}} level",
+    "notPassed": "Not yet at the {{level}} level",
     "wordsTitle": "Word by word",
     "tapWord": "Tap a word to see what was heard",
     "expected": "Expected",
@@ -162,7 +173,8 @@
       "uncertain": "uncertain"
     },
     "uncertainNote": "“Uncertain” means the system is not sure — never counted as wrong.",
-    "newAssessment": "New assessment"
+    "newAssessment": "New assessment",
+    "stoppedEarly": "Stopped early: read {{pct}}% of the passage"
   },
   "sheet": {
     "title": "Practice sheet",
@@ -210,18 +222,26 @@
     "ok": "Fits the level",
     "violations": "Does not fit the level",
     "force": "Save anyway",
-    "status": { "seed": "Seed (draft)", "approved": "Approved", "custom": "Custom", "archived": "Archived" },
+    "status": {
+      "seed": "Seed (draft)",
+      "approved": "Approved",
+      "custom": "Custom",
+      "archived": "Archived"
+    },
     "archive": "Archive",
     "wordCount": "{{count}} words",
-    "reviewNote": "Seed passages are drafts — review with a native speaker before use."
+    "reviewNote": "Seed passages are drafts — review with a native speaker before use.",
+    "archived": "Passage archived",
+    "archiveConfirm": "Archive “{{title}}”? It will no longer be offered for new assessments.",
+    "inUse": "This passage already has results, so its text can’t be changed. Add a new passage instead."
   },
   "me": {
     "title": "Settings",
     "uiLanguage": "App language",
     "speech": "Speech models",
     "warmup": "Warm up models",
-    "privacy": "On-device & private",
-    "privacyBody": "Audio and child data never leave this device. Recordings are deleted after {{days}} days unless parents consented to the research set.",
+    "privacy": "Private by design",
+    "privacyBody": "Recordings are deleted after {{days}} days unless parents consented to the research set.",
     "models": "Models in use",
     "loaded": "loaded",
     "notLoaded": "not loaded",

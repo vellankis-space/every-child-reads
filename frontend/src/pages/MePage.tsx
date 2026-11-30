@@ -38,12 +38,8 @@ export function MePage() {
         <h2 className="flex items-center gap-2 font-heading text-lg font-bold">
           <ShieldCheckIcon className="size-5 text-mark-read" /> {t("me.privacy")}
         </h2>
-        <p className="text-sm">{t("me.privacyBody", { days: privacy.data?.audio_retention_days ?? 7 })}</p>
-        {privacy.data ? (
-          <p className="text-sm text-muted-foreground" lang="te">
-            {bi(privacy.data.statement)}
-          </p>
-        ) : null}
+        {privacy.data ? <p className="text-sm">{bi(privacy.data.statement)}</p> : null}
+        <p className="text-sm text-muted-foreground">{t("me.privacyBody", { days: privacy.data?.audio_retention_days ?? 7 })}</p>
       </section>
 
       <section className="space-y-3 rounded-2xl border bg-card p-4">
@@ -64,21 +60,21 @@ export function MePage() {
             <ul className="divide-y text-sm">
               {Object.values(speech.data.providers).map((p) => (
                 <li key={p.name} className="flex items-center justify-between gap-2 py-2">
-                  <span className="min-w-0">
-                    <span className="block font-semibold">{p.name}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{p.model}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold break-all">{p.name}</span>
+                    <span className="block text-xs break-all text-muted-foreground">{p.model}</span>
                   </span>
-                  <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold", p.loaded ? "bg-mark-read/10 text-mark-read" : "bg-muted text-muted-foreground")}>
+                  <span className={cn("max-w-[55%] rounded-full px-2 py-0.5 text-right text-xs font-semibold break-all", p.loaded ? "bg-mark-read/10 text-mark-read" : "bg-muted text-muted-foreground")}>
                     {p.loaded ? `${t("me.loaded")}${p.device ? ` · ${p.device}` : ""}` : t("me.notLoaded")}
                   </span>
                 </li>
               ))}
             </ul>
-            {warmup.data ? <p className="text-xs text-muted-foreground">{Object.entries(warmup.data.timings).map(([k, v]) => `${k} ${v}s`).join(" · ")}</p> : null}
+            {warmup.data ? <p className="text-xs break-words text-muted-foreground">{Object.entries(warmup.data.timings).map(([k, v]) => `${k} ${v}s`).join(" · ")}</p> : null}
           </>
         ) : null}
         {meta.data ? (
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-[11px] break-all text-muted-foreground">
             {t("me.rules")}: {meta.data.rules_version}
           </p>
         ) : null}

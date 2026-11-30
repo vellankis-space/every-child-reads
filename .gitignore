@@ -24,3 +24,4 @@ qr.png
 # Playwright output
 frontend/test-results/
 frontend/playwright-report/
+.playwright-mcp/

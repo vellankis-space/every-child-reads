@@ -98,6 +98,11 @@ def test_full_assessment_flow(client, seeded):
     ov = client.post(f"/api/assessments/{aid}/override", json={"level": "story", "reason": "teacher judgement"})
     assert ov.json()["result"]["final_level"] == "story"
     FakeSpeech.script = {}
+    # QA #12: "Save anyway" (force) must not rewrite the text earlier results are indexed against.
+    p = client.get(f"/api/passages/{sug['passage_id']}").json()
+    body = {k: p[k] for k in ("lang", "level", "mode", "title")} | {"text": p["text"] + " Extra words.", "force": True}
+    put = client.put(f"/api/passages/{p['id']}", json=body)
+    assert put.status_code == 409 and put.json()["detail"]["reason"] == "passage_in_use"
 
 
 def test_silence_rejected(client, seeded):
@@ -137,3 +142,26 @@ def test_dashboard_summary_and_csv(client, seeded):
     assert body["kpis"]["students_total"] == 1 and body["units"][0]["type"] == "classroom"
     csv = client.get("/api/dashboard/export.csv", params={"lang": "te"})
     assert csv.status_code == 200 and b"student_id" in csv.content
+
+
+def test_breadcrumb_marks_ancestors_outside_scope(client, seeded):
+    # QA #15: an HM must not get links to the mandal/district dashboards (they 403).
+    login(client, seeded["hm"].id)
+    crumbs = client.get("/api/dashboard/summary", params={"lang": "te"}).json()["breadcrumb"]
+    assert {b["type"]: b["in_scope"] for b in crumbs} == {"district": False, "mandal": False, "school": True}
+
+
+def test_archive_is_admin_only(client, seeded):
+    # QA #13
+    login(client, seeded["hm"].id)
+    created = client.post(
+        "/api/passages",
+        json={
+            "lang": "en",
+            "level": "word",
+            "mode": "word_list",
+            "title": "CVC 9",
+            "items": ["cat", "dog", "sun", "pen", "cup", "hat", "pig", "bus"],
+        },
+    ).json()
+    assert client.post(f"/api/passages/{created['id']}/archive").status_code == 403

@@ -1,4 +1,5 @@
 import { ArrowRightIcon, MicIcon } from "lucide-react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, Navigate, useOutletContext } from "react-router"
 
@@ -8,7 +9,8 @@ import { DemoBanner, EmptyState, ErrorState, Loading } from "@/components/States
 import { StatChip } from "@/components/StatChip"
 import { Button } from "@/components/ui/button"
 import { formatDate, useBi, useUiLang } from "@/lib/i18n-helpers"
-import type { Persona } from "@/lib/types"
+import type { Lang, Persona } from "@/lib/types"
+import { cn } from "@/lib/utils"
 
 export function HomePage() {
   const { user } = useOutletContext<{ user: Persona }>()
@@ -22,7 +24,8 @@ function TeacherHome({ user }: { user: Persona }) {
   const uiLang = useUiLang()
   const classrooms = useClassrooms()
   const classroom = classrooms.data?.[0]
-  const dash = useDashboard({ scope_type: "classroom", scope_id: classroom?.id, lang: "te" })
+  const [lang, setLang] = useState<Lang>("te")
+  const dash = useDashboard({ scope_type: "classroom", scope_id: classroom?.id, lang }, !!classroom)
 
   if (classrooms.isLoading) return <Loading />
   if (classrooms.error) return <ErrorState error={classrooms.error} onRetry={() => void classrooms.refetch()} />
@@ -52,7 +55,19 @@ function TeacherHome({ user }: { user: Persona }) {
       </Link>
 
       <section className="space-y-3">
-        <h2 className="font-heading text-lg font-bold">{t("home.classGlance")}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-heading text-lg font-bold">{t("home.classGlance")}</h2>
+            {dash.data?.cycle ? <p className="text-xs text-muted-foreground">{dash.data.cycle.name}</p> : null}
+          </div>
+          <div className="inline-flex rounded-full border bg-card p-0.5 text-sm font-semibold" role="radiogroup" aria-label={t("common.language")}>
+            {(["te", "en"] as Lang[]).map((l) => (
+              <button key={l} type="button" role="radio" aria-checked={lang === l} onClick={() => setLang(l)} className={cn("rounded-full px-3 py-1 max-md:min-h-11", lang === l ? "bg-saffron text-white" : "text-muted-foreground")}>
+                {l === "te" ? t("common.telugu") : t("common.english")}
+              </button>
+            ))}
+          </div>
+        </div>
         {dash.isLoading ? <Loading /> : null}
         {k ? (
           <>
@@ -76,7 +91,7 @@ function TeacherHome({ user }: { user: Persona }) {
               <ul className="mt-3 grid grid-cols-3 gap-2 text-xs sm:grid-cols-6">
                 {ladder.map((lvl) => (
                   <li key={lvl} className="flex items-center gap-1.5">
-                    <LevelBadge level={lvl} size="sm" />
+                    <LevelBadge level={lvl} size="sm" showEnglishLadder={lang === "en"} />
                     <span className="font-bold tabular-nums">{dist[lvl] ?? 0}</span>
                   </li>
                 ))}
@@ -101,8 +116,8 @@ function TeacherHome({ user }: { user: Persona }) {
               <li key={c.id}>
                 <Link to={`/students/${c.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50">
                   <span className="w-7 text-sm tabular-nums text-muted-foreground">{c.roll_no}</span>
-                  <span className="min-w-0 flex-1 truncate font-semibold">{bi(c.name)}</span>
-                  {c.level ? <LevelBadge level={c.level} size="sm" /> : <span className="text-xs text-muted-foreground">{t("students.notAssessed")}</span>}
+                  <span className="min-w-0 flex-1 font-semibold leading-snug">{bi(c.name)}</span>
+                  {c.level ? <LevelBadge level={c.level} size="sm" showEnglishLadder={lang === "en"} /> : <span className="text-xs text-muted-foreground">{t("home.notThisCycle")}</span>}
                   <span className="hidden text-xs text-muted-foreground sm:block">{formatDate(c.date, uiLang)}</span>
                 </Link>
               </li>

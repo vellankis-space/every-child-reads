@@ -38,14 +38,14 @@ def privacy(_: UserDep) -> dict:
     s = get_settings()
     reg = get_registry().status()
     return {
-        "on_device": True,
+        "on_device": False,
         "hosted_services": [],
         "audio_retention_days": s.audio_retention_days,
         "research_consent_retains_audio": True,
         "models": reg["providers"],
         "profile": reg["profile"],
         "statement": {
-            "te": "ఆడియో మరియు పిల్లల వివరాలు ఈ పరికరాన్ని వదిలి వెళ్ళవు. అన్ని మోడళ్ళు స్థానికంగా నడుస్తాయి.",
-            "en": "Audio and child data never leave this device. All models run locally.",
+            "te": "అన్ని స్పీచ్ మోడళ్ళు మా సొంత సర్వర్‌పై నడుస్తాయి — క్లౌడ్ AI సేవలు వాడము.",
+            "en": "All speech models run on our own server — no cloud AI services are used.",
         },
     }

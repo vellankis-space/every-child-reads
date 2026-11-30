@@ -74,15 +74,15 @@ export function AppShell() {
 
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
         {!fullscreen ? (
-          <header className="no-print sticky top-0 z-20 flex items-center justify-between gap-3 border-b bg-background/90 px-4 py-2 backdrop-blur lg:hidden">
+          <header className="no-print sticky top-0 z-20 flex items-center justify-between gap-3 border-b bg-background/90 px-4 py-2 backdrop-blur short:static short:py-1 lg:hidden">
             <div className="min-w-0">
-              <div className="truncate font-heading text-lg font-extrabold text-saffron">{t("app.name")}</div>
+              <div className="truncate font-heading text-lg font-extrabold text-saffron max-[359px]:text-base">{t("app.name")}</div>
               <div className="truncate text-[11px] text-muted-foreground">{bi(user.name)}</div>
             </div>
             <LangToggle />
           </header>
         ) : null}
-        <main className={cn("mx-auto w-full max-w-5xl flex-1 px-4 py-4", !fullscreen && "pb-24 lg:pb-8")}>
+        <main className={cn("mx-auto w-full max-w-5xl flex-1 px-4 py-4", !fullscreen && "pb-24 short:pb-16 lg:pb-8")}>
           <Outlet context={{ user }} />
         </main>
         {!fullscreen ? (
@@ -98,13 +98,14 @@ export function AppShell() {
                 end={tab.end}
                 className={({ isActive }) =>
                   cn(
-                    "flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-muted-foreground",
+                    "flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-muted-foreground short:min-h-11",
                     isActive && "text-saffron",
                   )
                 }
               >
                 <tab.icon className="size-5" />
-                {tab.label}
+                {/* Landscape phones: icons only, the label stays for screen readers. */}
+                <span className="short:sr-only">{tab.label}</span>
               </NavLink>
             ))}
           </nav>

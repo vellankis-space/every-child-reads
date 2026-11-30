@@ -1,10 +1,10 @@
-import { RotateCcwIcon, UploadIcon } from "lucide-react"
+import { MicIcon, RotateCcwIcon, SquareIcon, UploadIcon } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { recorderSupport, WavRecorder } from "@/audio/recorder"
 import { ChunkyButton } from "@/components/ChunkyButton"
-import { LevelMeter, RecordRing } from "@/components/RecordRing"
+import { LevelMeter } from "@/components/RecordRing"
 import { Button } from "@/components/ui/button"
 import type { Lang, Passage } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -13,6 +13,7 @@ export interface Recording {
   blob: Blob
   seconds: number
   source: "mic" | "upload"
+  name?: string
 }
 
 export function ReadingStep({
@@ -21,12 +22,15 @@ export function ReadingStep({
   maxSeconds,
   recording,
   onRecording,
+  submit,
 }: {
   passage: Passage
   lang: Lang
   maxSeconds: number
   recording: Recording | null
   onRecording: (r: Recording | null) => void
+  /** The bottom bar records first, then turns into the submit button once there is audio. */
+  submit: { pending: boolean; label: string; onClick: () => void }
 }) {
   const { t } = useTranslation()
   const support = recorderSupport()
@@ -94,14 +98,14 @@ export function ReadingStep({
   function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]
     if (!f) return
-    onRecording({ blob: f, seconds: 0, source: "upload" })
+    onRecording({ blob: f, seconds: 0, source: "upload", name: f.name })
     e.target.value = ""
   }
 
   const isList = passage.mode === "word_list"
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 short:space-y-2">
       <div className="reading-surface" lang={lang} aria-live="off">
         {isList ? (
           <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-center sm:grid-cols-3">
@@ -116,20 +120,9 @@ export function ReadingStep({
         )}
       </div>
 
-      <div className="flex flex-col items-center gap-6 pt-2">
-        <RecordRing
-          recording={active}
-          elapsed={elapsed}
-          max={maxSeconds}
-          level={level}
-          onToggle={() => (active ? void stop() : void start())}
-          disabled={!support.ok}
-          labelStart={t("common.start")}
-          labelStop={t("common.stop")}
-        />
-        <div className="h-6 pt-4">{active ? <LevelMeter level={level} /> : null}</div>
+      <div className="flex flex-col items-center gap-3">
         <p className={cn("text-center text-sm", active ? "font-semibold text-saffron" : "text-muted-foreground")} aria-live="polite">
-          {active ? t("assess.listening") : recording ? `${recording.source === "mic" ? Math.round(recording.seconds) + "s" : recording.blob.type || "file"}` : t("assess.tapStart")}
+          {active ? t("assess.listening") : recording ? (recording.source === "mic" ? `${Math.round(recording.seconds)} s` : recording.name) : t("assess.tapStart")}
         </p>
         {!support.ok ? <p className="text-center text-sm text-destructive">{support.reason === "insecure" ? t("assess.needsHttps") : t("assess.micDenied")}</p> : null}
         {micError ? (
@@ -153,8 +146,32 @@ export function ReadingStep({
           <p className="text-center text-[11px] text-muted-foreground">{t("assess.uploadHint", { seconds: maxSeconds + 15 })}</p>
         </div>
       </div>
+
+      <div className="sticky bottom-0 -mx-4 space-y-2 border-t bg-background/95 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] backdrop-blur short:space-y-1 short:pt-1.5 short:pb-[calc(env(safe-area-inset-bottom)+6px)]">
+        {active ? <LevelMeter level={level} className="mx-auto" /> : null}
+        {recording && !active ? (
+          <ChunkyButton disabled={submit.pending} onClick={submit.onClick}>
+            {submit.label}
+          </ChunkyButton>
+        ) : (
+          <ChunkyButton
+            className={cn(active && "bg-destructive")}
+            disabled={!support.ok}
+            onClick={() => (active ? void stop() : void start())}
+            aria-label={active ? t("common.stop") : t("common.start")}
+          >
+            {active ? <SquareIcon className="mr-2 inline size-5 fill-current" /> : <MicIcon className="mr-2 inline size-5" />}
+            {active ? `${t("common.stop")} · ${fmt(elapsed)} / ${fmt(maxSeconds)}` : t("common.start")}
+          </ChunkyButton>
+        )}
+      </div>
     </div>
   )
+}
+
+function fmt(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds))
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`
 }
 
 export function SubmitBar({ disabled, pending, label, onClick }: { disabled: boolean; pending: boolean; label: string; onClick: () => void }) {

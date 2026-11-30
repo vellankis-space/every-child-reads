@@ -55,8 +55,10 @@ def merge_marks(
     asr_available: bool,
 ) -> list[ScoredWord]:
     n = len(norms)
+    last_matched: int | None = None
     if prefix is not None and asr_available:
         last = prefix.last_reached
+        last_matched = prefix.last_matched
         if prefix.last_matched is None:
             last = -1
     else:
@@ -80,10 +82,15 @@ def merge_marks(
                 mark = WordMark.read
             elif hm.sim >= th.sim_mispronounced_min:
                 mark, heard = WordMark.mispronounced, hm.text
-            elif a >= th.align_read_min:
+            elif a >= th.align_override_min:
+                # The recogniser heard another word but the aligner is very sure: don't accuse.
                 mark, heard = WordMark.uncertain, hm.text
             else:
                 mark, heard = WordMark.substituted, hm.text
+        elif last_matched is not None and i > last_matched:
+            # Tail tolerance zone after the last recognised word with no ASR evidence: the
+            # aligner always finds *something*, so never claim read/skipped here.
+            mark = WordMark.uncertain if a >= th.align_override_min else WordMark.not_reached
         elif asr_available:
             if a >= th.align_read_min:
                 mark = WordMark.read

@@ -23,7 +23,7 @@ from ..models import (
     School,
     Student,
 )
-from ..scope import Scope, assert_scope_visible, classroom_ids_in_scope, user_scope
+from ..scope import HIERARCHY, Scope, assert_scope_visible, classroom_ids_in_scope, user_scope
 from ..serializers import name_of
 from .cycles import current_cycle, cycle_json
 
@@ -126,6 +126,15 @@ def _breadcrumb(db, scope: Scope) -> list[dict]:
         else:
             cur = None
     return list(reversed(chain))
+
+
+def _mark_in_scope(chain: list[dict], user) -> list[dict]:
+    """Flag crumbs the user may open; ancestors above their own scope would only 403."""
+    own = user_scope(user)
+    floor = -1 if own.is_all else HIERARCHY.index(own.type)
+    for b in chain:
+        b["in_scope"] = b["type"] == "all" or HIERARCHY.index(b["type"]) >= floor
+    return chain
 
 
 def _summarise(students: list[Student], latest: dict[int, Latest], previous: dict[int, Latest]) -> dict:
@@ -242,7 +251,7 @@ def summary(
 
     return {
         "scope": {"type": scope.type, "id": scope.id},
-        "breadcrumb": _breadcrumb(db, scope),
+        "breadcrumb": _mark_in_scope(_breadcrumb(db, scope), user),
         "lang": lang,
         "cycle": cycle_json(cycle) if cycle else None,
         "previous_cycle": cycle_json(prev_cycle) if prev_cycle else None,

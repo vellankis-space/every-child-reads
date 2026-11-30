@@ -61,7 +61,7 @@ class SheetPDF(FPDF):
         self.set_y(-12)
         self.set_font(LATIN, "", 8)
         self.set_text_color(120, 120, 120)
-        self.cell(0, 6, "Every Child Reads · generated on-device · TISC 2026 Challenge 06", align="C")
+        self.cell(0, 6, "Every Child Reads · generated on our server · TISC 2026 Challenge 06", align="C")
 
 
 def render_sheet_pdf(sheet: SheetData) -> bytes:

@@ -30,12 +30,13 @@ export function LoginPage() {
   return (
     <div className="min-h-dvh bg-cream px-5 py-8">
       <div className="mx-auto max-w-lg space-y-6">
-        <div className="flex items-start justify-between gap-3">
+        {/* Phones: the toggle gets its own row so the (long, Telugu) title can use the full width. */}
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h1 className="font-heading text-3xl font-extrabold">{t("login.title")}</h1>
             <p className="text-sm text-muted-foreground">{t("login.subtitle")}</p>
           </div>
-          <LangToggle />
+          <LangToggle className="self-end sm:self-auto" />
         </div>
         <DemoBanner />
         {personas.isLoading ? <Loading /> : null}
@@ -62,9 +63,10 @@ export function LoginPage() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-heading text-lg font-bold">{bi(p.name)}</span>
-                    <span className="block truncate text-sm text-muted-foreground">{bi(p.title)}</span>
+                    <span className="line-clamp-2 block text-sm text-muted-foreground">{bi(p.title)}</span>
                   </span>
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold uppercase">{t(`login.role.${p.role}`)}</span>
+                  {/* The subtitle already names the role; the badge only fits from sm up. */}
+                  <span className="hidden rounded-full bg-muted px-2 py-0.5 text-xs font-semibold uppercase sm:inline">{t(`login.role.${p.role}`)}</span>
                 </button>
               </li>
             )

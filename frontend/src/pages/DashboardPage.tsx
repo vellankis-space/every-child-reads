@@ -1,7 +1,7 @@
 import { ChevronRightIcon, DownloadIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useOutletContext, useSearchParams } from "react-router"
-import { Bar, BarChart, CartesianGrid, Cell, Legend, Tooltip, XAxis, YAxis } from "recharts"
+import { Bar, BarChart, CartesianGrid, Cell, Tooltip, XAxis, YAxis } from "recharts"
 
 import { useCycles, useDashboard, useMeta } from "@/api/hooks"
 import { LevelBadge, levelColor } from "@/components/LevelBadge"
@@ -45,7 +45,7 @@ export function DashboardPage() {
   const unitLink = (u: UnitSummary) => `/dashboard${qs({ scope_type: u.type, scope_id: u.id, cycle: cycleId, lang })}`
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-heading text-2xl font-extrabold">{t("dashboard.title")}</h1>
@@ -53,20 +53,20 @@ export function DashboardPage() {
             {d.breadcrumb.map((b, i) => (
               <span key={`${b.type}-${b.id}`} className="flex items-center gap-1">
                 {i > 0 ? <ChevronRightIcon className="size-3.5" /> : null}
-                {i < d.breadcrumb.length - 1 ? (
-                  <Link className="hover:underline" to={`/dashboard${qs({ scope_type: b.type === "all" ? undefined : b.type, scope_id: b.id ?? undefined, cycle: cycleId, lang })}`}>
+                {i < d.breadcrumb.length - 1 && b.in_scope !== false ? (
+                  <Link className="inline-flex items-center hover:underline max-md:min-h-11" to={`/dashboard${qs({ scope_type: b.type === "all" ? undefined : b.type, scope_id: b.id ?? undefined, cycle: cycleId, lang })}`}>
                     {bi(b.name)}
                   </Link>
                 ) : (
-                  <span className="font-semibold text-foreground">{bi(b.name)}</span>
+                  <span className={cn(i === d.breadcrumb.length - 1 && "font-semibold text-foreground")}>{bi(b.name)}</span>
                 )}
               </span>
             ))}
           </nav>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid w-full grid-cols-2 gap-2 md:flex md:w-auto md:flex-wrap md:items-center">
           <Select value={lang} onValueChange={(v) => setParam("lang", v)}>
-            <SelectTrigger className="h-9 w-32" aria-label={t("common.language")}>
+            <SelectTrigger className="h-9 w-full md:w-32" aria-label={t("common.language")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -75,7 +75,7 @@ export function DashboardPage() {
             </SelectContent>
           </Select>
           <Select value={String(d.cycle?.id ?? "")} onValueChange={(v) => setParam("cycle", v)}>
-            <SelectTrigger className="h-9 w-44" aria-label={t("dashboard.cycle")}>
+            <SelectTrigger className="h-9 w-full md:w-44" aria-label={t("dashboard.cycle")}>
               <SelectValue placeholder={t("dashboard.cycle")} />
             </SelectTrigger>
             <SelectContent>
@@ -86,7 +86,7 @@ export function DashboardPage() {
               ))}
             </SelectContent>
           </Select>
-          <Button asChild variant="outline" size="sm">
+          <Button asChild variant="outline" size="sm" className="col-span-2">
             <a href={exportHref} download>
               <DownloadIcon /> {t("dashboard.exportCsv")}
             </a>
@@ -100,15 +100,17 @@ export function DashboardPage() {
         <StatChip label={t("dashboard.assessed")} value={k.pct_assessed === null ? "—" : `${k.pct_assessed}%`} sub={`${k.assessed}/${k.students_total}`} />
         <StatChip label={t("dashboard.atGrade")} value={k.pct_at_grade_level === null ? "—" : `${k.pct_at_grade_level}%`} tone="good" />
         <StatChip label={t("dashboard.unassessed")} value={k.unassessed} tone={k.unassessed ? "warn" : "default"} />
-        <StatChip label={t("dashboard.meanWcpm")} value={k.mean_wcpm ?? "—"} />
+        <div className="col-span-2 grid md:col-span-1">
+          <StatChip label={t("dashboard.meanWcpm")} value={k.mean_wcpm ?? "—"} />
+        </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-2xl border bg-card p-4">
+        <section className="min-w-0 rounded-2xl border bg-card p-4">
           <h2 className="mb-3 font-heading text-lg font-bold">{t("dashboard.distribution")}</h2>
           <DistributionChart d={d} />
         </section>
-        <section className="rounded-2xl border bg-card p-4">
+        <section className="min-w-0 rounded-2xl border bg-card p-4">
           <h2 className="mb-3 font-heading text-lg font-bold">{t("dashboard.movement")}</h2>
           {k.movement.compared ? <MovementChart d={d} /> : <p className="text-sm text-muted-foreground">{t("dashboard.noPrevious")}</p>}
         </section>
@@ -117,7 +119,36 @@ export function DashboardPage() {
       {d.units.length ? (
         <section className="space-y-2">
           <h2 className="font-heading text-lg font-bold">{t("dashboard.units")}</h2>
-          <div className="overflow-x-auto rounded-2xl border bg-card">
+          {/* Phones: one tappable card per unit (the table would hide most columns off-screen). */}
+          <ul className="space-y-2 md:hidden">
+            {d.units.map((u) => (
+              <li key={`${u.type}-${u.id}`}>
+                <Link to={unitLink(u)} className="block space-y-2 rounded-2xl border bg-card p-4 active:bg-muted/50">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-heading text-base font-bold text-saffron">{bi(u.name)}</span>
+                    <ChevronRightIcon className="size-5 shrink-0 text-muted-foreground" />
+                  </div>
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    <span>
+                      <b className="text-foreground tabular-nums">{u.students_total}</b> {t("dashboard.students")}
+                    </span>
+                    <span>
+                      <b className="text-foreground tabular-nums">{u.pct_assessed === null ? "—" : `${u.pct_assessed}%`}</b> {t("dashboard.assessed")}
+                    </span>
+                    <span>
+                      <b className="text-foreground tabular-nums">{u.pct_at_grade_level === null ? "—" : `${u.pct_at_grade_level}%`}</b> {t("dashboard.atGrade")}
+                    </span>
+                  </div>
+                  <StackedBar dist={u.distribution} ladder={d.ladder} colors={d.colors} total={u.assessed} />
+                  <div className="text-xs text-muted-foreground tabular-nums">
+                    {t("dashboard.movement")}: <span className="font-semibold text-mark-read">↑{u.movement.up}</span> · {u.movement.same} ·{" "}
+                    <span className="font-semibold text-mark-skipped">↓{u.movement.down}</span>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto rounded-2xl border bg-card md:block">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -133,7 +164,11 @@ export function DashboardPage() {
               <TableBody>
                 {d.units.map((u) => (
                   <TableRow key={`${u.type}-${u.id}`}>
-                    <TableCell className="font-semibold">{bi(u.name)}</TableCell>
+                    <TableCell className="font-semibold">
+                      <Link to={unitLink(u)} className="inline-flex items-center gap-1 text-saffron underline-offset-4 hover:underline">
+                        {bi(u.name)} <ChevronRightIcon className="size-4" />
+                      </Link>
+                    </TableCell>
                     <TableCell className="text-right tabular-nums">{u.students_total}</TableCell>
                     <TableCell className="text-right tabular-nums">{u.pct_assessed === null ? "—" : `${u.pct_assessed}%`}</TableCell>
                     <TableCell className="text-right tabular-nums">{u.pct_at_grade_level === null ? "—" : `${u.pct_at_grade_level}%`}</TableCell>
@@ -162,7 +197,43 @@ export function DashboardPage() {
         <section className="space-y-2">
           <h2 className="font-heading text-lg font-bold">{t("dashboard.children")}</h2>
           {d.children.length === 0 ? <EmptyState title={t("students.notAssessed")} /> : null}
-          <div className="overflow-x-auto rounded-2xl border bg-card">
+          <ul className="divide-y rounded-2xl border bg-card md:hidden">
+            {d.children.map((c) => (
+              <li key={c.id}>
+                <Link to={`/students/${c.id}`} className="flex items-start gap-3 px-4 py-3 active:bg-muted/50">
+                  <span className="w-6 pt-0.5 text-sm text-muted-foreground tabular-nums">{c.roll_no}</span>
+                  <span className="min-w-0 flex-1 space-y-1">
+                    <span className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold">{bi(c.name)}</span>
+                      {c.level ? (
+                        <LevelBadge level={c.level} size="sm" showEnglishLadder={lang === "en"} />
+                      ) : (
+                        <span className="text-xs text-muted-foreground">{t("students.notAssessed")}</span>
+                      )}
+                    </span>
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground tabular-nums">
+                      {c.level ? (
+                        <>
+                          <span>
+                            {t("results.wcpm")} {c.wcpm ?? "—"}
+                          </span>
+                          <span>· {pct(c.accuracy)}</span>
+                          <span className={cn("font-bold", c.delta && c.delta > 0 && "text-mark-read", c.delta && c.delta < 0 && "text-mark-skipped")}>
+                            · {c.delta === null ? "—" : c.delta > 0 ? `+${c.delta}` : c.delta}
+                          </span>
+                          <span>· {formatDate(c.date, uiLang)}</span>
+                        </>
+                      ) : null}
+                      <span className="inline-flex items-center gap-1">
+                        {t("dashboard.expected")} <LevelBadge level={c.expected_level} size="sm" className="opacity-60" showEnglishLadder={lang === "en"} />
+                      </span>
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto rounded-2xl border bg-card md:block">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -231,7 +302,7 @@ function DistributionChart({ d }: { d: DashboardSummary }) {
       <BarChart data={data} layout="vertical" margin={{ left: 8, right: 16 }}>
         <CartesianGrid horizontal={false} strokeDasharray="3 3" />
         <XAxis type="number" allowDecimals={false} />
-        <YAxis type="category" dataKey="label" width={90} tick={{ fontSize: 12 }} />
+        <YAxis type="category" dataKey="label" width={104} tick={{ fontSize: 12 }} />
         <Tooltip cursor={{ fill: "var(--muted)" }} />
         <Bar dataKey="count" radius={[0, 8, 8, 0]}>
           {data.map((row) => (
@@ -258,7 +329,6 @@ function MovementChart({ d }: { d: DashboardSummary }) {
         <XAxis dataKey="name" tick={{ fontSize: 12 }} />
         <YAxis allowDecimals={false} />
         <Tooltip cursor={{ fill: "var(--muted)" }} />
-        <Legend />
         <Bar dataKey="value" name={t("dashboard.children")} radius={[8, 8, 0, 0]}>
           {data.map((row) => (
             <Cell key={row.name} fill={row.fill} />

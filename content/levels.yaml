@@ -1,7 +1,7 @@
 # Reading ladder shared by both languages (NIPUN Bharat / ASER style).
 # Single source of truth for level order, scoring mode, colours and pass criteria.
 # Threshold values are initial seeds derived from NIPUN Bharat Lakshyas; CONFIRM WITH SCERT before Pilot.
-version: "2026.11.1"
+version: "2026.11.2"
 
 ladder: [beginner, letter, word, sentence, paragraph, story]
 
@@ -91,6 +91,8 @@ scoring:
   align_weak_max: 0.20        # below this the aligner found (almost) nothing for the word
   sim_read_min: 0.85          # ASR similarity >= this counts as read
   sim_mispronounced_min: 0.55 # [sim_mispronounced_min, sim_read_min) -> mispronounced; below -> substituted
+  align_override_min: 0.85    # ASR heard another word but alignment >= this -> uncertain instead of substituted
+  min_coverage: 0.80          # share of the passage that must be reached to pass (unless time ran out)
   prefix_tail_tolerance: 2    # reference words after the last ASR match we still try to align
   quality:
     min_mean_align_score: 0.18  # below -> needs_rerecord

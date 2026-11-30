@@ -9,6 +9,7 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .audit import audit
 from .config import get_settings
 from .content import get_content
 from .db import SessionLocal
@@ -69,6 +70,15 @@ def persist_output(db: Session, assessment: Assessment, output: ScoringOutput) -
         )
 
     if output.status != "done" or output.outcome is None:
+        # There is no result row for a re-record; keep the evidence for debugging in the audit log.
+        audit(
+            db,
+            user_id=None,
+            action="assessment.needs_rerecord",
+            entity="assessment",
+            entity_id=assessment.id,
+            detail={"reason": output.reason, "quality": output.quality},
+        )
         assessment.status = AssessmentStatus.needs_rerecord.value
         assessment.progress = output.reason or "needs_rerecord"
         assessment.error = output.reason
