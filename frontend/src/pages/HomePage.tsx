@@ -88,9 +88,10 @@ function TeacherHome({ user }: { user: Persona }) {
                   ) : null,
                 )}
               </div>
-              <ul className="mt-3 grid grid-cols-3 gap-2 text-xs sm:grid-cols-6">
+              {/* Two columns on the narrowest phones: English ladder labels ("Sentences", "Paragraph") don't fit three across. */}
+              <ul className="mt-3 grid grid-cols-2 gap-2 text-xs min-[360px]:grid-cols-3 sm:grid-cols-6">
                 {ladder.map((lvl) => (
-                  <li key={lvl} className="flex items-center gap-1.5">
+                  <li key={lvl} className="flex min-w-0 items-center gap-1.5">
                     <LevelBadge level={lvl} size="sm" showEnglishLadder={lang === "en"} />
                     <span className="font-bold tabular-nums">{dist[lvl] ?? 0}</span>
                   </li>

@@ -31,7 +31,8 @@ export function StudentPage() {
           </Link>
         </Button>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate font-heading text-2xl font-extrabold">{bi(student.name)}</h1>
+          {/* No `truncate`: its overflow:hidden cuts off Telugu vowel signs in the Baloo heading font. */}
+          <h1 className="font-heading text-2xl font-extrabold break-words">{bi(student.name)}</h1>
           <p className="text-sm text-muted-foreground">
             {student.classroom?.label} · {t("students.roll")} {student.roll_no} · {bi(student.classroom?.school?.name)}
           </p>

@@ -67,7 +67,7 @@ export function PassagesPage() {
           <li key={p.id} className="flex flex-col rounded-2xl border bg-card p-4">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <div className="truncate font-heading text-lg font-bold" lang={p.lang}>
+                <div className="font-heading text-lg leading-snug font-bold break-words" lang={p.lang}>
                   {p.title}
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">

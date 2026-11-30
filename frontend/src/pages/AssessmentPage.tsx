@@ -35,7 +35,7 @@ export function AssessmentPage() {
           </Link>
         </Button>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate font-heading text-2xl font-extrabold">{t("results.title")}</h1>
+          <h1 className="font-heading text-2xl font-extrabold break-words">{t("results.title")}</h1>
           <p className="line-clamp-2 text-sm text-muted-foreground">
             {bi(student?.name)} · {a.passage?.title} · {a.lang === "te" ? t("common.telugu") : t("common.english")}
           </p>
