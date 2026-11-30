@@ -107,7 +107,8 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end",
+        // Sticky + opaque so actions stay reachable in a scrolling dialog (e.g. with the phone keyboard open).
+        "sticky -bottom-4 z-10 -mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-[color-mix(in_oklch,var(--popover),var(--muted)_50%)] p-4 sm:flex-row sm:justify-end",
         className
       )}
       {...props}

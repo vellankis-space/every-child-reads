@@ -12,13 +12,14 @@ import { cn } from "@/lib/utils"
 export function StepHeader({ n, total, title }: { n: number; total: number; title: string }) {
   const { t } = useTranslation()
   return (
-    <div className="space-y-2">
+    <div className="space-y-3 short:space-y-0">
       <div className="flex gap-1.5" aria-label={t("assess.step", { n, total })}>
         {Array.from({ length: total }).map((_, i) => (
           <span key={i} className={cn("h-1.5 flex-1 rounded-full", i < n ? "bg-saffron" : "bg-border")} />
         ))}
       </div>
-      <h1 className="font-heading text-2xl font-extrabold">{title}</h1>
+      {/* Telugu vowel signs rise well above the line box in Baloo; give them room. Hidden on short (landscape) screens. */}
+      <h1 className="pt-1 font-heading text-2xl leading-snug font-extrabold short:sr-only">{title}</h1>
     </div>
   )
 }
@@ -85,7 +86,7 @@ export function PassageStep({
             role="radio"
             aria-checked={level === l}
             onClick={() => onLevel(l)}
-            className={cn("rounded-full border-2 p-0.5 transition", level === l ? "border-foreground" : "border-transparent opacity-70")}
+            className={cn("inline-flex min-h-11 items-center rounded-full border-2 p-0.5 transition", level === l ? "border-foreground" : "border-transparent opacity-70")}
           >
             <LevelBadge level={l} showEnglishLadder={lang === "en"} />
           </button>

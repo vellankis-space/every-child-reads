@@ -163,11 +163,10 @@ def update_passage(passage_id: int, body: PassageIn, db: DbDep, user: UserDep) -
     used = db.scalar(select(func.count(Assessment.id)).where(Assessment.passage_id == passage_id)) or 0
     frozen = freeze_passage(content, lang=body.lang, level=body.level, mode=body.mode, text=body.text, items=body.items)
     text_changed = frozen.text != p.text or frozen.items != p.items
-    if text_changed and used and not body.force:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            "passage already used in assessments; archive it and add a new one (or force)",
-        )
+    if text_changed and used:
+        # Earlier results are word-indexed against this text; never rewrite it (force only
+        # overrides the level-fit validator).
+        raise HTTPException(status.HTTP_409_CONFLICT, {"reason": "passage_in_use", "assessments": used})
     if not frozen.validation.ok and not body.force:
         raise HTTPException(
             422,
@@ -198,7 +197,7 @@ def update_passage(passage_id: int, body: PassageIn, db: DbDep, user: UserDep) -
     return passage_json(p, include_tokens=True)
 
 
-@router.post("/passages/{passage_id}/archive", dependencies=[Depends(require_roles(*EDITOR_ROLES))])
+@router.post("/passages/{passage_id}/archive", dependencies=[Depends(require_roles("admin"))])
 def archive_passage(passage_id: int, db: DbDep, user: UserDep) -> dict:
     p = db.get(Passage, passage_id)
     if p is None:

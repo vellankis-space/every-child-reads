@@ -76,7 +76,7 @@ export function StudentPage() {
               <Link to={`/assessments/${a.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50">
                 <span className="w-8 rounded-md bg-muted text-center text-xs font-bold uppercase leading-6">{a.lang}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{a.passage?.title}</span>
+                  <span className="line-clamp-2 block font-semibold leading-snug">{a.passage?.title}</span>
                   <span className="block text-xs text-muted-foreground">
                     {formatDate(a.created_at, uiLang)} · {a.status === "done" ? `${a.result?.wcpm ?? "—"} WCPM · ${pct(a.result?.accuracy)}` : t(`progress.${a.status}`)}
                   </span>

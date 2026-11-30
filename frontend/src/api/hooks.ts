@@ -121,10 +121,11 @@ export function useSheet(id: number | null, enabled = true) {
   })
 }
 
-export function useDashboard(params: { scope_type?: string; scope_id?: number; cycle_id?: number; lang: Lang }) {
+export function useDashboard(params: { scope_type?: string; scope_id?: number; cycle_id?: number; lang: Lang }, enabled = true) {
   return useQuery({
     queryKey: keys.dashboard(params),
     queryFn: () => api.get<DashboardSummary>(`/api/dashboard/summary${qs(params)}`),
+    enabled,
   })
 }
 

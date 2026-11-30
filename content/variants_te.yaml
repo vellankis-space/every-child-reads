@@ -1,7 +1,7 @@
 # Orthographic equivalence rules applied to BOTH the reference word and the ASR hypothesis
 # before similarity is measured. Each rule is a regex substitution applied in order.
 # Purpose: do not count legitimate spelling variance of the recogniser as a child error.
-version: "2026.11.1"
+version: "2026.11.2"
 rules:
   # Homorganic nasal + virama before a stop is equivalent to anusvara (పణ్ట ~ పంట, అఙ్క ~ అంక).
   - pattern: "[\u0c19\u0c1e\u0c23\u0c28\u0c2e]\u0c4d(?=[\u0c15-\u0c2d])"
@@ -25,3 +25,6 @@ rules:
     replace: "\u0c1c"
   - pattern: "\u0c5a"
     replace: "\u0c30"
+  # Geminate ళ is written both ళ్ళ and ళ్ల (నీళ్ళు ~ నీళ్లు, మళ్ళీ ~ మళ్లీ); recognisers emit either.
+  - pattern: "\u0c33\u0c4d\u0c32"
+    replace: "\u0c33\u0c4d\u0c33"

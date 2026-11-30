@@ -261,7 +261,7 @@ export interface DashboardChild {
 
 export interface DashboardSummary {
   scope: { type: string; id: number | null }
-  breadcrumb: { type: string; id: number | null; name: Bilingual }[]
+  breadcrumb: { type: string; id: number | null; name: Bilingual; in_scope?: boolean }[]
   lang: Lang
   cycle: Cycle | null
   previous_cycle: Cycle | null

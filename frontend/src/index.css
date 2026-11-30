@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Short viewports: phones in landscape and very small screens. */
+@custom-variant short (@media (max-height: 500px));
 
 /* ------------------------------------------------------------------ fonts (self-hosted, OFL) */
 @font-face {
@@ -205,6 +207,17 @@
     font-size: clamp(1.6rem, 5.5vw, 2.1rem);
     line-height: 1.9;
     word-spacing: 0.15em;
+  }
+
+  /* Landscape phones: every vertical pixel goes to the passage. */
+  @variant short {
+    .reading-surface {
+      @apply py-3;
+      line-height: 1.6;
+    }
+    .btn-chunky {
+      @apply min-h-11 text-base;
+    }
   }
 
   .mark-word {

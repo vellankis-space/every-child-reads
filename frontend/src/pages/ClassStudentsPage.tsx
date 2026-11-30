@@ -50,17 +50,22 @@ export function ClassStudentsPage() {
           <li key={s.id} className="flex items-center gap-3 px-3 py-2.5">
             <span className="w-7 text-center text-sm tabular-nums text-muted-foreground">{s.roll_no}</span>
             <Link to={`/students/${s.id}`} className="min-w-0 flex-1">
-              <span className="block truncate font-semibold">{bi(s.name)}</span>
-              <span className="mt-0.5 flex flex-wrap gap-1.5 text-xs">
-                <span className="text-muted-foreground">{t("students.lastTe")}:</span>
-                {s.latest.te ? <LevelBadge level={s.latest.te.level} size="sm" /> : <span className="text-muted-foreground">—</span>}
-                <span className="ml-1 text-muted-foreground">{t("students.lastEn")}:</span>
-                {s.latest.en ? <LevelBadge level={s.latest.en.level} size="sm" showEnglishLadder /> : <span className="text-muted-foreground">—</span>}
+              <span className="block font-semibold leading-snug">{bi(s.name)}</span>
+              {/* Each "language: level" pair wraps as one unit so rows stay even on narrow phones. */}
+              <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                  <span className="text-muted-foreground">{t("students.lastTe")}:</span>
+                  {s.latest.te ? <LevelBadge level={s.latest.te.level} size="sm" /> : <span className="text-muted-foreground">—</span>}
+                </span>
+                <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                  <span className="text-muted-foreground">{t("students.lastEn")}:</span>
+                  {s.latest.en ? <LevelBadge level={s.latest.en.level} size="sm" showEnglishLadder /> : <span className="text-muted-foreground">—</span>}
+                </span>
               </span>
             </Link>
-            <Button asChild size="lg" className="h-11 rounded-xl px-3">
+            <Button asChild size="lg" className="h-11 rounded-xl px-3 max-sm:w-11 max-sm:px-0">
               <Link to={`/assess/new?student=${s.id}`} aria-label={`${t("students.assess")} ${bi(s.name)}`}>
-                <MicIcon /> {t("students.assess")}
+                <MicIcon /> <span className="max-sm:hidden">{t("students.assess")}</span>
               </Link>
             </Button>
           </li>

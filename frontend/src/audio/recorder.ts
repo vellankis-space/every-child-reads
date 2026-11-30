@@ -36,18 +36,25 @@ export class WavRecorder {
     const support = recorderSupport()
     if (!support.ok) throw new Error(support.reason)
     this.chunks = []
-    this.stream = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: false, noiseSuppression: true, autoGainControl: true },
-      video: false,
-    })
+    // Create and resume the context synchronously inside the tap (iOS Safari only unlocks audio
+    // within the user gesture), at the device's native rate: a forced 16 kHz context breaks
+    // createMediaStreamSource on Firefox and has given silent/garbled capture on Safari.
+    // We downsample to 16 kHz ourselves in stop().
     const Ctor = (window.AudioContext ||
       (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext) as typeof AudioContext
+    const ctx = new Ctor()
+    const resumed = ctx.state === "suspended" ? ctx.resume() : Promise.resolve()
     try {
-      this.ctx = new Ctor({ sampleRate: TARGET_RATE })
-    } catch {
-      this.ctx = new Ctor()
+      this.stream = await navigator.mediaDevices.getUserMedia({
+        audio: { channelCount: 1, echoCancellation: false, noiseSuppression: true, autoGainControl: true },
+        video: false,
+      })
+      await resumed
+    } catch (err) {
+      await ctx.close().catch(() => undefined)
+      throw err
     }
-    if (this.ctx.state === "suspended") await this.ctx.resume()
+    this.ctx = ctx
     this.sampleRate = this.ctx.sampleRate
     this.source = this.ctx.createMediaStreamSource(this.stream)
     const sink = this.ctx.createGain()

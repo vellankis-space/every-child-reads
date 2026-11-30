@@ -46,6 +46,8 @@ class ScoringThresholds(BaseModel):
     align_weak_max: float = 0.2
     sim_read_min: float = 0.85
     sim_mispronounced_min: float = 0.55
+    align_override_min: float = 0.85
+    min_coverage: float = 0.8
     prefix_tail_tolerance: int = 2
     quality: QualityThresholds = Field(default_factory=QualityThresholds)
 

@@ -15,6 +15,8 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+import numpy as np
+
 from ..content.loader import ContentStore
 from ..models import WordMark
 from ..speech.audio import AudioClip
@@ -56,6 +58,27 @@ class _Timer:
         d = dict(self.marks)
         d["total"] = round(sum(self.marks.values()), 3)
         return d
+
+
+def voiced_ratio(clip: AudioClip, frame_s: float = 0.025, level: float = 0.02) -> float:
+    """Share of 25 ms frames whose RMS clears a speech-like level."""
+    n = max(1, int(clip.sr * frame_s))
+    k = len(clip.samples) // n
+    if k == 0:
+        return 0.0
+    frames = clip.samples[: k * n].reshape(k, n)
+    rms = np.sqrt((frames.astype(np.float64) ** 2).mean(axis=1))
+    return round(float((rms > level).mean()), 3)
+
+
+def _unrecognised_reason(text: str, voiced: float) -> str:
+    """Explain *why* nothing matched, so the teacher knows what to change on the re-record."""
+    if voiced < 0.1:
+        return "silence"
+    toks = text.lower().replace("-", " ").split()
+    if len(toks) >= 10 and max(toks.count(t) for t in set(toks)) / len(toks) > 0.5:
+        return "unclear_audio"  # recogniser looped on noise, humming or babble
+    return "nothing_recognised"
 
 
 def _rerecord(reason: str, words: list[ScoredWord], quality: dict, timer: _Timer, prov: dict) -> ScoringOutput:
@@ -117,7 +140,9 @@ def score_reading(
     timer.lap("asr")
 
     if asr_available and prefix is not None and prefix.last_matched is None:
-        return _rerecord("nothing_recognised", [], quality, timer, provenance)
+        quality["hyp_excerpt"] = transcript_text[:200]
+        quality["voiced_ratio"] = voiced_ratio(clip)
+        return _rerecord(_unrecognised_reason(transcript_text, quality["voiced_ratio"]), [], quality, timer, provenance)
 
     # ---- 2. Forced alignment of the reached prefix --------------------------------------
     if progress:
@@ -162,6 +187,7 @@ def score_reading(
         audio_duration=clip.duration,
         content=content,
     )
+    quality["coverage"] = outcome.coverage
     timer.lap("score")
     return ScoringOutput("done", words, outcome, quality, timer.total(), transcript_text, provenance)
 

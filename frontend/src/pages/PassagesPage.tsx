@@ -14,14 +14,13 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { api, ApiError } from "@/lib/api"
-import { useBi } from "@/lib/i18n-helpers"
 import type { ContentMeta, Lang, Level, Passage, Persona } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 export function PassagesPage() {
   const { t } = useTranslation()
-  const bi = useBi()
-  useOutletContext<{ user: Persona }>()
+  const { user } = useOutletContext<{ user: Persona }>()
+  const canArchive = user.role === "admin"
   const meta = useMeta()
   const [lang, setLang] = useState<Lang>("te")
   const [level, setLevel] = useState<Level | "all">("all")
@@ -46,16 +45,16 @@ export function PassagesPage() {
       <div className="flex flex-wrap gap-2">
         <div className="inline-flex rounded-full border bg-card p-0.5 text-sm font-semibold">
           {(["te", "en"] as Lang[]).map((l) => (
-            <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l} className={cn("rounded-full px-3 py-1.5", lang === l ? "bg-saffron text-white" : "text-muted-foreground")}>
+            <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l} className={cn("rounded-full px-3 py-1.5 max-md:min-h-11", lang === l ? "bg-saffron text-white" : "text-muted-foreground")}>
               {l === "te" ? t("common.telugu") : t("common.english")}
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => setLevel("all")} className={cn("rounded-full border-2 px-3 text-sm font-semibold", level === "all" ? "border-foreground" : "border-transparent text-muted-foreground")}>
+        <button type="button" onClick={() => setLevel("all")} className={cn("inline-flex items-center rounded-full border-2 px-3 text-sm font-semibold max-md:min-h-11", level === "all" ? "border-foreground" : "border-transparent text-muted-foreground")}>
           {t("common.all")}
         </button>
         {levels.map((l) => (
-          <button key={l} type="button" onClick={() => setLevel(l)} className={cn("rounded-full border-2 p-0.5", level === l ? "border-foreground" : "border-transparent opacity-70")} aria-pressed={level === l}>
+          <button key={l} type="button" onClick={() => setLevel(l)} className={cn("inline-flex items-center rounded-full border-2 p-0.5 max-md:min-h-11", level === l ? "border-foreground" : "border-transparent opacity-70")} aria-pressed={level === l}>
             <LevelBadge level={l} size="sm" showEnglishLadder={lang === "en"} />
           </button>
         ))}
@@ -90,9 +89,20 @@ export function PassagesPage() {
                 <Button variant="ghost" size="icon" aria-label={t("common.edit")} onClick={() => setEditing(p)}>
                   <PencilIcon />
                 </Button>
-                <Button variant="ghost" size="icon" aria-label={t("passages.archive")} onClick={() => archive.mutate(p.id, { onSuccess: () => toast.success(t("passages.archive")) })}>
-                  <ArchiveIcon />
-                </Button>
+                {canArchive ? (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={t("passages.archive")}
+                    disabled={archive.isPending}
+                    onClick={() => {
+                      if (!window.confirm(t("passages.archiveConfirm", { title: p.title }))) return
+                      archive.mutate(p.id, { onSuccess: () => toast.success(t("passages.archived")) })
+                    }}
+                  >
+                    <ArchiveIcon />
+                  </Button>
+                ) : null}
               </div>
             </div>
             <p className="mt-2 line-clamp-3 font-telugu text-sm" lang={p.lang}>
@@ -102,7 +112,7 @@ export function PassagesPage() {
           </li>
         ))}
       </ul>
-      <p className="text-xs text-muted-foreground">{bi({ te: meta.data.rules_version, en: meta.data.rules_version })}</p>
+      <p className="text-xs break-all text-muted-foreground">{meta.data.rules_version}</p>
 
       {editing ? <PassageDialog meta={meta.data} passage={editing === "new" ? null : editing} defaultLang={lang} onClose={() => setEditing(null)} /> : null}
     </div>
@@ -157,7 +167,9 @@ function PassageDialog({ meta, passage, defaultLang, onClose }: { meta: ContentM
           onClose()
         },
         onError: (err) => {
-          if (err instanceof ApiError && typeof err.detail === "object" && err.detail && "violations" in err.detail) {
+          if (err instanceof ApiError && typeof err.detail === "object" && err.detail && "reason" in err.detail && err.detail.reason === "passage_in_use") {
+            toast.error(t("passages.inUse"))
+          } else if (err instanceof ApiError && typeof err.detail === "object" && err.detail && "violations" in err.detail) {
             const d = err.detail as { violations: string[]; metrics: Record<string, unknown> }
             setCheck({ ok: false, violations: d.violations, metrics: d.metrics })
           } else toast.error(err instanceof ApiError ? String(err.detail) : t("errors.generic"))
