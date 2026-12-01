@@ -50,14 +50,20 @@ Letter-level passages skip audio: teachers tap-mark items (`POST …/items` → 
 
 **Scoring pipeline** (`app/scoring/pipeline.py`) is provider-agnostic:
 1. Quality prechecks (duration, RMS).
-2. Optional ASR gives a hypothesis with word timings.
-3. `prefix.py` runs Needleman–Wunsch alignment of the hypothesis to the reference to find how far the
-   child got. It's semi-global, so the unread tail is free; words past that point are `not_reached`,
-   never `skipped`.
-4. Forced alignment of the reached prefix (MMS) gives per-word confidence.
-5. `merge.py` combines the two into marks (read / substituted / mispronounced / skipped /
-   not_reached / uncertain).
-6. `metrics.py` computes WCPM, accuracy and the level.
+2. Optional ASR gives what the child said; a looping transcript is dropped (aligner-only).
+3. One CTC acoustic pass (`Aligner.analyse` → `Emissions`; numpy algorithms in `app/speech/ctc.py`).
+4. The transcript is re-timed against the audio, then `prefix.py` tracks it against the reference
+   (affine gaps for skipped lines, 2:1/1:2 merges for sandhi/contractions, self-correction /
+   repetition / insertion events, chatter after the stop trimmed). Words past the stop point are
+   `not_reached`, never `skipped`.
+5. `verify.py` gathers per-word evidence: timing from what was actually said, goodness of
+   pronunciation (GOP) of the expected word in that span, gap checks for words the ASR missed.
+6. `merge.py` applies the decision table (read / substituted / mispronounced / skipped /
+   not_reached / uncertain); `metrics.py` computes WCPM, accuracy and the level.
+
+Spoken letters (`scoring/letters.py`): closed-set continuous decoding over the grid + confusables
+(`content/letters.yaml`) suggests marks; the teacher confirms via `POST …/items`.
+Accuracy is measured with `backend/scripts/bench_accuracy.py` on `tests/fixtures/eval/scenarios.yaml`.
 
 After the pipeline, `diagnosis/patterns.py` finds akshara pattern buckets, `recommend/tarl.py`
 assigns the TaRL group and activity, and `recommend/sheet.py` and `pdf.py` build the practice sheet
@@ -65,8 +71,9 @@ assigns the TaRL group and activity, and `recommend/sheet.py` and `pdf.py` build
 `aligner_only` profile) the pipeline degrades and must never claim `skipped`.
 
 **Speech providers are pluggable via config.**
-- `content/speech.yaml` defines providers (`onnx_asr`, `whisper`, `mms_aligner`, `fake`) and
-  profiles (`default`, `sravaani`, `light`, `aligner_only`, `fake`).
+- `content/speech.yaml` defines providers (`onnx_asr`, `indic_multi`, `whisper`, `onnx_ctc_aligner`,
+  `mms_aligner`, `fake`) and profiles (`default`, `indic600`, `en_*` candidates, `light`,
+  `aligner_only`, `fake`). Profiles pick an aligner per language; Telugu uses IndicConformer only.
 - `app/speech/registry.py` builds them lazily.
 - One global `inference_lock` serialises all model calls.
 - Scoring only sees `WordSpan` / `Transcript` from `app/speech/base.py`.
@@ -97,7 +104,8 @@ the validator over all seed passages.
 - Intel Macs can't install the `speech` extra; run real models on Apple silicon or Linux.
 - `ECR_HF_OFFLINE=true` sets `HF_HUB_OFFLINE=1` in `get_settings()`; it only works because model imports are lazy.
 - onnx-asr treats an existing local folder as offline, so `onnx_local_dir()` gives each quantization its own folder.
-- The MMS aligner weights are CC-BY-NC (demo only).
+- The MMS aligner weights are CC-BY-NC (demo only); now English-only.
+- `variants_*.yaml` rules are for *matching* only; never feed them to the aligner (`spoken_form`).
 - The Telugu seed passages are AI-drafted and awaiting native review.
 - All seeded schools, children and results are synthetic.
 - The repo uses graphify (`graphify-out/`, if present). After code changes, run `graphify update .`

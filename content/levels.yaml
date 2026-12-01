@@ -101,7 +101,7 @@ scoring:
                               # word fits essentially as well (spelling variance), else mispronounced
   gop_veto_max: 0.02          # ASR wrote the expected word but GOP is this low -> mispronounced (auto-correct)
   min_gap_s: 0.15             # per missing word: shorter silence between neighbours means it was skipped
-  gap_voiced_min_s: 0.12      # seconds of speech needed in that gap to look for the word there
+  gap_voiced_min_s: 0.05      # seconds of speech needed in that gap to look for the word there
   tail_pause_s: 1.5           # after the last confident word, unmatched talk after this pause = chatter
   hesitation_s: 3.0           # pause before a word longer than this is shown as hesitation
   min_coverage: 0.80          # share of the passage that must be reached to pass (unless time ran out)

@@ -174,55 +174,89 @@ progress (listening → matching → scoring) → **result** (level badge, WCPM 
 "expected vs heard" + snippet replay, possible patterns, "Tomorrow, in class" activity, try one level
 up/down, teacher override) → **practice sheet** (in-app + PDF).
 
-Letter-level passages use **teacher tap-marks** (✓ / ✗ / skip); word lists and connected text use the
-speech pipeline.
+Letter-level passages use **teacher marks** (✓ / ✗ / – skipped; untouched = not reached). Optionally the
+teacher records the child reading the numbered grid: the app suggests a mark per letter (with a ▶ clip)
+and the teacher confirms or overrides. Word lists and connected text use the speech pipeline.
 
 ### How a recording is scored
 
 1. Pre-checks: duration, RMS (silence → "please record again").
-2. **ASR** (optional, per language) → hypothesis with word timings.
-3. **Prefix detection**: hypothesis ↔ reference alignment finds how far the child got (words after that
-   are *not reached*, never *skipped*).
-4. **Forced alignment** of the reached prefix with MMS (`<star>` tokens absorb repetitions and
-   self-corrections) → per-word confidence.
-5. Merge → marks → WCPM (actual read duration) + accuracy → pass/fail against `content/levels.yaml` →
-   level + suggestion; akshara/grapheme pattern buckets; TaRL group + activity + sheet.
+2. **ASR** (optional, per language) → what the child said. A looping transcript ("do do do …") is
+   dropped and the reading is scored with the aligner alone.
+3. **One acoustic pass** with a CTC model (IndicConformer for Telugu, in Telugu script) → frame
+   log-probabilities reused by every later step (`app/speech/ctc.py`, `ctc_aligner.py`).
+4. **Tracking** (`scoring/prefix.py`): the transcript, re-timed against the audio, is aligned to the
+   passage. A skipped line clusters into one skip; Telugu vowel sandhi and English contractions can
+   match two words to one; self-corrections (the final attempt counts), repetitions and insertions
+   become events, not errors; talk after the child stops is ignored. Words after the stop point are
+   *not reached*, never *skipped*.
+5. **Verification** (`scoring/verify.py`): each word's clip is the audio of what was actually said; each
+   expected word gets a goodness-of-pronunciation score against that audio (does the expected word
+   explain it as well as anything else?). Words the ASR missed are looked for only where there is
+   speech between their neighbours.
+6. Merge (decision table in `scoring/merge.py`) → marks → WCPM + accuracy → pass/fail against
+   `content/levels.yaml` → level + suggestion; akshara/grapheme pattern buckets; TaRL group + sheet.
 
 If the ASR model fails or is disabled (`ECR_ASR_ENABLED=false` / profile `aligner_only`), the pipeline
-still runs aligner-only and marks only read / uncertain / not reached.
+still runs aligner-only and marks only read / uncertain / not reached. If the acoustic pass fails, words
+the ASR did not hear are *uncertain*, never *skipped*.
 
 ---
 
 ## 6. Speech models (all local, swappable in `content/speech.yaml`)
 
+Each profile names an **ASR** (what the child said) and an **aligner** (a CTC model that times words and
+scores each one against the expected text) per language.
+
 | Role | Default | Alternatives in the file |
 |---|---|---|
-| Telugu ASR | `OpenVoiceOS/ai4bharat-indicconformer-te-onnx` (AI4Bharat IndicConformer, MIT) via **onnx-asr** | `sravaani_te` (IISc SraVaani-1.0), `indicconformer_te_int8` |
-| English ASR | `openai/whisper-large-v3-turbo` (transformers) | `whisper_medium` |
-| Aligner | `MahmoudAshraf/mms-300m-1130-forced-aligner` (Meta MMS, **CC-BY-NC 4.0 — demo use only**) | native-script IndicConformer CTC aligner (post-demo) |
+| Telugu ASR | `OpenVoiceOS/ai4bharat-indicconformer-te-onnx` (AI4Bharat IndicConformer, MIT) via **onnx-asr** | `indicconformer_600m_te` (IndicConformer-600M multilingual, MIT, gated), `indicconformer_te_int8` |
+| Telugu aligner | the same IndicConformer's **CTC output, in Telugu script** (ట/త, డ/ద, ళ/ల and aspiration are scored) | int8 build |
+| English ASR | `nemo-parakeet-tdt-0.6b-v2` (NVIDIA Parakeet, CC-BY-4.0) via onnx-asr | `whisper_turbo`, `parakeet_ctc_en`, `whisper_medium` |
+| English aligner | `MahmoudAshraf/mms-300m-1130-forced-aligner` (Meta MMS, **CC-BY-NC 4.0 — demo use only**) | `parakeet_ctc_en_aligner` (CC-BY-4.0) |
 
-| Profile (`ECR_SPEECH_PROFILE`) | Te ASR | En ASR | Aligner |
-|---|---|---|---|
-| `default` | indicconformer_te | whisper_turbo | mms |
-| `sravaani` | sravaani_te | whisper_turbo | mms |
-| `light` | indicconformer_te_int8 | whisper_medium | mms |
-| `aligner_only` | — | — | mms |
-| `fake` | fake | fake | fake (no models; tests / UI work) |
+| Profile (`ECR_SPEECH_PROFILE`) | Te ASR / aligner | En ASR / aligner |
+|---|---|---|
+| `default` | indicconformer_te / indicconformer_te_ctc | parakeet_tdt_en / mms |
+| `indic600` | indicconformer_600m_te / indicconformer_te_ctc | parakeet_tdt_en / mms |
+| `en_whisper_mms` | as default | whisper_turbo / mms |
+| `en_parakeet_tdt_ctc` | as default | parakeet_tdt_en / parakeet_ctc_en_aligner |
+| `en_parakeet_ctc` | as default | parakeet_ctc_en / parakeet_ctc_en_aligner |
+| `light` | int8 IndicConformer / int8 aligner | whisper_medium / mms |
+| `aligner_only` | — / indicconformer_te_ctc | — / mms |
+| `fake` | fake | fake (no models; tests / UI work) |
 
-Switching to another real profile needs its models: `uv run python ../scripts/download_models.py --profile <name>`
-(download `light` the night before, so the "model is slow" fallback works offline). The script keeps going past
-a failed provider, lists failures at the end and exits non-zero. ONNX models get one folder per quantization
-under `backend/models/onnx/` (fp32 and int8 live side by side).
-Hardware is detected automatically (CUDA → Apple MPS/CoreML → CPU); override with
-`ECR_TORCH_DEVICE=cpu` or `ECR_ONNX_PROVIDERS=CPUExecutionProvider`.
+Why these: zero-shot Parakeet-TDT-0.6B scores ~15% WER on the MyST child-speech test set against ~38% for
+Whisper-large-v3, and Whisper's language model tends to "correct" a child's misreading into the right word.
+IndicConformer-600M is the strongest open-weight model on IndicVoices. Child speech is still
+out-of-distribution for every open model; **choose defaults with the benchmark below, on real recordings.**
 
-Benchmark on real clips before the demo (needs WAVs in `backend/tests/fixtures/`, see §9):
+The 600M model is gated: accept its terms on Hugging Face, `huggingface-cli login`, then
+`uv run python ../scripts/download_models.py --profile indic600` and pin `revision` in `speech.yaml`.
+
+Switching to another real profile needs its models: `uv run python ../scripts/download_models.py --profile <name>`.
+The script keeps going past a failed provider, lists failures at the end and exits non-zero. ONNX models get
+one folder per quantization under `backend/models/onnx/`. Hardware is detected automatically
+(CUDA → Apple MPS/CoreML → CPU); override with `ECR_TORCH_DEVICE=cpu` or `ECR_ONNX_PROVIDERS=CPUExecutionProvider`.
+
+### Accuracy benchmark (choose models and thresholds on evidence)
+
+`backend/tests/fixtures/eval/scenarios.yaml` scripts 34 clips (both languages, every error type, line
+skips, sandhi, chatter, letters). The truth comes from the script, so recording a clip = following it:
 
 ```bash
 cd backend
-uv run python scripts/bench_latency.py --lang te --passage te-story-kaki-1 tests/fixtures/te-*.wav
-uv run python scripts/bench_latency.py --lang en --passage en-paragraph-kite-1 --profile light tests/fixtures/en-*.wav
+uv run python scripts/bench_accuracy.py --print-script --lang te      # what to say, clip by clip
+# record each clip to tests/fixtures/eval/<lang>/<clip id>.wav (ffmpeg -i in.m4a -ac 1 -ar 16000 out.wav)
+uv run python scripts/bench_accuracy.py --lang en \
+    --profiles default en_whisper_mms en_parakeet_tdt_ctc en_parakeet_ctc --out ../docs/eval_en.md
+uv run python scripts/bench_accuracy.py --lang te --profiles default light indic600 --out ../docs/eval_te.md
 ```
+
+It reports word agreement and Cohen's kappa with the script, error precision / recall / F1 (what the
+teacher acts on), false errors on correctly read words, abstentions (*uncertain*), event recall and
+latency. Tune `content/levels.yaml → scoring` against it. Latency only:
+`uv run python scripts/bench_latency.py --lang te --passage te-story-kaki-1 tests/fixtures/te-*.wav`.
 
 ---
 
@@ -364,6 +398,9 @@ Full checklist with status: [`DEMO_DAY_PLAN.md`](DEMO_DAY_PLAN.md).
 * Child speech is out-of-distribution for every open model; thresholds in `levels.yaml` must be
   calibrated on consented child recordings before any claim.
 * Seed passages are AI-drafted; a native Telugu teacher must review `content/passages/te.yaml`.
-* MMS aligner weights are CC-BY-NC; replace with the MIT native-script aligner before procurement.
+* MMS aligner weights are CC-BY-NC and are now used for English only; Telugu runs on MIT IndicConformer.
+  Switch English to `parakeet_ctc_en_aligner` (CC-BY-4.0) if the benchmark shows it is as good.
+* Scoring will never be 100% on children's speech; the realistic target is ≥ 90% word agreement with a
+  trained rater (κ ≥ 0.8). *Uncertain* marks and the teacher's ▶ / override cover the rest.
 * Deferred to the pilot: WhatsApp delivery, Telugu TTS voice note, comprehension questions. The
   teacher app is an installable PWA (no Flutter app).

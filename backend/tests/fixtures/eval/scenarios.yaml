@@ -22,7 +22,7 @@ clips:
   - {id: en-cat-02, passage: en-sentence-cat-1, note: "clean, slow and careful"}
   - id: en-cat-03
     passage: en-sentence-cat-1
-    do: [{at: 6, skip: true}, {at: 12, substitute: "man"}, {at: 15, mispronounce: "mai"}]
+    do: [{at: 6, skip: true}, {at: 12, substitute: "rug"}, {at: 15, mispronounce: "mai"}]
   - id: en-cat-04
     passage: en-sentence-cat-1
     note: "skip the whole second sentence"
@@ -48,7 +48,7 @@ clips:
   - {id: en-cvc-01, passage: en-word-cvc-1, note: "clean"}
   - id: en-cvc-02
     passage: en-word-cvc-1
-    do: [{at: 1, mispronounce: "dig"}, {at: 3, substitute: "pan"}, {at: 6, skip: true}, {at: 8, mispronounce: "rod"}]
+    do: [{at: 1, mispronounce: "dig"}, {at: 3, substitute: "box"}, {at: 6, skip: true}, {at: 8, mispronounce: "rod"}]
   - {id: en-letters-01, passage: en-letter-lower-1, note: "letter NAMES, clean (ay, bee, see, ...)"}
   - {id: en-letters-02, passage: en-letter-lower-1, note: "letter SOUNDS, clean (a, buh, kuh, ...)"}
   - id: en-letters-03

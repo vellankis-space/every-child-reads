@@ -50,7 +50,7 @@ class ScoringThresholds(BaseModel):
     gop_ratio_read: float = 0.98
     gop_veto_max: float = 0.02
     min_gap_s: float = 0.15
-    gap_voiced_min_s: float = 0.12
+    gap_voiced_min_s: float = 0.05
     tail_pause_s: float = 1.5
     hesitation_s: float = 3.0
     min_coverage: float = 0.8
