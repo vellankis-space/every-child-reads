@@ -75,7 +75,7 @@ export function NumberedItems<T>({
               )}
             >
               <OrderBadge n={i + 1} active={active === i} />
-              <span className="min-w-0 flex-1 break-words">{render(item, i)}</span>
+              <span className="min-w-0 flex-1 py-0.5 leading-snug break-words">{render(item, i)}</span>
             </Comp>
           </li>
         )
