@@ -85,10 +85,10 @@ export function ResultsView({ a }: { a: Assessment }) {
       </motion.section>
 
       {/* Stats */}
-      <div className="flex gap-2">
+      <div className={cn("grid gap-2", a.mode === "oral_reading" ? "grid-cols-2 min-[340px]:grid-cols-3" : "grid-cols-2")}>
         {a.mode === "oral_reading" ? <StatChip label={t("results.wcpm")} value={r.wcpm ?? "—"} /> : null}
         <StatChip label={t("results.accuracy")} value={pct(r.accuracy)} />
-        <StatChip label={t("results.wordsRead")} value={`${r.words_correct}/${r.words_attempted}`} sub={t("results.attempted")} />
+        <StatChip className={a.mode === "oral_reading" ? "col-span-2 min-[340px]:col-span-1" : undefined} label={t("results.wordsRead")} value={`${r.words_correct}/${r.words_attempted}`} sub={t("results.attempted")} />
       </div>
       {r.latencies?.total ? (
         <p className="text-center text-xs text-muted-foreground">{t("common.scoredIn", { seconds: r.latencies.total })}</p>
@@ -119,7 +119,7 @@ export function ResultsView({ a }: { a: Assessment }) {
                   <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-bold text-secondary-foreground">{t("results.times", { count: p.count })}</span>
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">{bi(p.tip)}</p>
-                <p className="mt-1 font-telugu text-sm" lang={a.lang}>
+                <p className="mt-1 font-telugu text-sm break-words" lang={a.lang}>
                   {p.examples.map((e) => `${e.expected} → ${e.heard}`).join("   ")}
                 </p>
               </li>
@@ -183,15 +183,15 @@ function WordSheet({ a, word, onClose }: { a: Assessment; word: WordResult | nul
               <SheetDescription>{t(`results.legend.${word.mark}`)}</SheetDescription>
             </SheetHeader>
             <div className="grid grid-cols-2 gap-3 px-4 pb-6">
-              <div className="rounded-2xl bg-muted p-3">
+              <div className="min-w-0 rounded-2xl bg-muted p-3">
                 <div className="text-xs font-semibold uppercase text-muted-foreground">{t("results.expected")}</div>
-                <div className="font-telugu text-2xl" lang={a.lang}>
+                <div className="font-telugu text-2xl break-words" lang={a.lang}>
                   {word.expected}
                 </div>
               </div>
-              <div className="rounded-2xl bg-muted p-3">
+              <div className="min-w-0 rounded-2xl bg-muted p-3">
                 <div className="text-xs font-semibold uppercase text-muted-foreground">{t("results.heard")}</div>
-                <div className="font-telugu text-2xl" lang={a.lang}>
+                <div className="font-telugu text-2xl break-words" lang={a.lang}>
                   {word.heard ?? "—"}
                 </div>
               </div>

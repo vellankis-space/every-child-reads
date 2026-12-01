@@ -48,7 +48,7 @@ export function ClassStudentsPage() {
       <ul className="divide-y rounded-2xl border bg-card">
         {list.map((s) => (
           <li key={s.id} className="flex items-center gap-3 px-3 py-2.5">
-            <span className="w-7 text-center text-sm tabular-nums text-muted-foreground">{s.roll_no}</span>
+            <span className="w-7 shrink-0 text-center text-sm tabular-nums text-muted-foreground">{s.roll_no}</span>
             <Link to={`/students/${s.id}`} className="min-w-0 flex-1">
               <span className="block font-semibold leading-snug">{bi(s.name)}</span>
               {/* Each "language: level" pair wraps as one unit so rows stay even on narrow phones. */}

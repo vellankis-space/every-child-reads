@@ -108,9 +108,9 @@ export function ReadingStep({
     <div className="space-y-5 short:space-y-2">
       <div className="reading-surface" lang={lang} aria-live="off">
         {isList ? (
-          <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-center sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-center text-[clamp(1.25rem,5vw,2rem)] sm:grid-cols-3 sm:gap-x-4">
             {passage.items.map((it, i) => (
-              <span key={i} className="font-bold">
+              <span key={i} className="min-w-0 font-bold break-words">
                 {it}
               </span>
             ))}
@@ -131,9 +131,9 @@ export function ReadingStep({
           </p>
         ) : null}
         {previewUrl && !active ? (
-          <div className="flex w-full items-center gap-2">
-            <audio controls src={previewUrl} className="h-10 flex-1" />
-            <Button variant="outline" size="icon-lg" aria-label={t("progress.rerecord")} onClick={() => onRecording(null)}>
+          <div className="flex w-full min-w-0 items-center gap-2">
+            <audio controls src={previewUrl} className="h-10 min-w-0 flex-1" />
+            <Button variant="outline" size="icon-lg" className="shrink-0" aria-label={t("progress.rerecord")} onClick={() => onRecording(null)}>
               <RotateCcwIcon />
             </Button>
           </div>

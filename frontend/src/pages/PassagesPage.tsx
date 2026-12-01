@@ -105,7 +105,7 @@ export function PassagesPage() {
                 ) : null}
               </div>
             </div>
-            <p className="mt-2 line-clamp-3 font-telugu text-sm" lang={p.lang}>
+            <p className="mt-2 line-clamp-3 font-telugu text-sm break-words" lang={p.lang}>
               {p.mode === "oral_reading" ? p.text : p.items.join(" · ")}
             </p>
             <p className="mt-2 text-[11px] text-muted-foreground">{p.source}</p>

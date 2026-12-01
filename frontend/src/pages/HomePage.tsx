@@ -71,10 +71,10 @@ function TeacherHome({ user }: { user: Persona }) {
         {dash.isLoading ? <Loading /> : null}
         {k ? (
           <>
-            <div className="flex gap-2">
+            <div className="grid grid-cols-2 gap-2 min-[340px]:grid-cols-3">
               <StatChip label={t("home.assessed")} value={`${k.assessed}/${total}`} />
               <StatChip label={t("home.atGrade")} value={k.pct_at_grade_level === null ? "—" : `${k.pct_at_grade_level}%`} tone="good" />
-              <StatChip label={t("home.unassessed")} value={k.unassessed} tone={k.unassessed ? "warn" : "default"} />
+              <StatChip className="col-span-2 min-[340px]:col-span-1" label={t("home.unassessed")} value={k.unassessed} tone={k.unassessed ? "warn" : "default"} />
             </div>
             <div className="overflow-hidden rounded-2xl border bg-card p-4">
               <div className="flex h-5 w-full overflow-hidden rounded-full bg-muted" role="img" aria-label={t("dashboard.distribution")}>

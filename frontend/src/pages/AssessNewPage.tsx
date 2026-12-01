@@ -132,7 +132,7 @@ export function AssessNewPage() {
         <div className="min-w-0 flex-1 text-sm text-muted-foreground">
           <span className="font-semibold text-foreground">{bi(student.data.student.name)}</span> · {student.data.student.classroom?.label}
         </div>
-        <span className="text-xs text-muted-foreground">{t("assess.step", { n: stepIndex, total: steps.length })}</span>
+        <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground">{t("assess.step", { n: stepIndex, total: steps.length })}</span>
       </div>
       <StepHeader n={stepIndex} total={steps.length} title={titles[step]} />
 

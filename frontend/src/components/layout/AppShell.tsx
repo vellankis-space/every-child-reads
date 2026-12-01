@@ -72,7 +72,7 @@ export function AppShell() {
         </div>
       </aside>
 
-      <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
+      <div className="flex min-h-dvh min-w-0 flex-1 flex-col overflow-x-clip">
         {!fullscreen ? (
           <header className="no-print sticky top-0 z-20 flex items-center justify-between gap-3 border-b bg-background/90 px-4 py-2 backdrop-blur short:static short:py-1 lg:hidden">
             <div className="min-w-0">
@@ -100,14 +100,14 @@ export function AppShell() {
                 end={tab.end}
                 className={({ isActive }) =>
                   cn(
-                    "flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-muted-foreground short:min-h-11",
+                    "flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 text-[11px] font-semibold text-muted-foreground short:min-h-11",
                     isActive && "text-saffron",
                   )
                 }
               >
-                <tab.icon className="size-5" />
+                <tab.icon className="size-5 shrink-0" />
                 {/* Landscape phones: icons only, the label stays for screen readers. */}
-                <span className="short:sr-only">{tab.label}</span>
+                <span className={cn("max-w-full truncate leading-tight max-[374px]:text-[10px] short:sr-only", tabs.length > 5 && "tracking-tight")}>{tab.label}</span>
               </NavLink>
             ))}
           </nav>

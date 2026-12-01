@@ -49,16 +49,16 @@ export function DashboardPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-heading text-2xl font-extrabold">{t("dashboard.title")}</h1>
-          <nav className="mt-1 flex flex-wrap items-center gap-1 text-sm text-muted-foreground" aria-label="breadcrumb">
+          <nav className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-sm leading-snug text-muted-foreground" aria-label="breadcrumb">
             {d.breadcrumb.map((b, i) => (
-              <span key={`${b.type}-${b.id}`} className="flex items-center gap-1">
-                {i > 0 ? <ChevronRightIcon className="size-3.5" /> : null}
+              <span key={`${b.type}-${b.id}`} className="flex min-w-0 items-center gap-1 break-words">
+                {i > 0 ? <ChevronRightIcon className="size-3.5 shrink-0" /> : null}
                 {i < d.breadcrumb.length - 1 && b.in_scope !== false ? (
-                  <Link className="inline-flex items-center hover:underline max-md:min-h-11" to={`/dashboard${qs({ scope_type: b.type === "all" ? undefined : b.type, scope_id: b.id ?? undefined, cycle: cycleId, lang })}`}>
+                  <Link className="inline-flex items-center py-1 hover:underline" to={`/dashboard${qs({ scope_type: b.type === "all" ? undefined : b.type, scope_id: b.id ?? undefined, cycle: cycleId, lang })}`}>
                     {bi(b.name)}
                   </Link>
                 ) : (
-                  <span className={cn(i === d.breadcrumb.length - 1 && "font-semibold text-foreground")}>{bi(b.name)}</span>
+                  <span className={cn("py-1", i === d.breadcrumb.length - 1 && "font-semibold text-foreground")}>{bi(b.name)}</span>
                 )}
               </span>
             ))}
@@ -67,7 +67,7 @@ export function DashboardPage() {
         {/* Language takes only what it needs so the cycle name ("Cycle 2 · Midline") isn't clipped; stacked below 360 px. */}
         <div className="grid w-full grid-cols-1 gap-2 min-[360px]:grid-cols-[auto_1fr] md:flex md:w-auto md:flex-wrap md:items-center">
           <Select value={lang} onValueChange={(v) => setParam("lang", v)}>
-            <SelectTrigger className="h-9 w-full md:w-32" aria-label={t("common.language")}>
+            <SelectTrigger className="h-9 w-full max-md:min-h-11 md:w-32" aria-label={t("common.language")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -76,7 +76,7 @@ export function DashboardPage() {
             </SelectContent>
           </Select>
           <Select value={String(d.cycle?.id ?? "")} onValueChange={(v) => setParam("cycle", v)}>
-            <SelectTrigger className="h-9 w-full md:w-44" aria-label={t("dashboard.cycle")}>
+            <SelectTrigger className="h-9 w-full max-md:min-h-11 md:w-44" aria-label={t("dashboard.cycle")}>
               <SelectValue placeholder={t("dashboard.cycle")} />
             </SelectTrigger>
             <SelectContent>
@@ -87,7 +87,7 @@ export function DashboardPage() {
               ))}
             </SelectContent>
           </Select>
-          <Button asChild variant="outline" size="sm" className="col-span-full">
+          <Button asChild variant="outline" size="sm" className="col-span-full max-md:min-h-11">
             <a href={exportHref} download>
               <DownloadIcon /> {t("dashboard.exportCsv")}
             </a>
@@ -292,6 +292,7 @@ function DistributionChart({ d }: { d: DashboardSummary }) {
   const bi = useBi()
   const { t } = useTranslation()
   const { data: meta } = useMeta()
+  const yAxisWidth = typeof window !== "undefined" && window.innerWidth < 640 ? 84 : 104
   const data: { level: string; label: string; count: number }[] = d.ladder.map((l) => ({
     level: l,
     label: meta ? bi(meta.levels[l].label) : l,
@@ -300,10 +301,10 @@ function DistributionChart({ d }: { d: DashboardSummary }) {
   data.push({ level: "unassessed", label: t("dashboard.unassessed"), count: d.kpis.distribution.unassessed ?? 0 })
   return (
     <ChartContainer config={{ count: { label: t("dashboard.students") } }} className="h-56 w-full">
-      <BarChart data={data} layout="vertical" margin={{ left: 8, right: 16 }}>
+      <BarChart data={data} layout="vertical" margin={{ left: 0, right: 12 }}>
         <CartesianGrid horizontal={false} strokeDasharray="3 3" />
-        <XAxis type="number" allowDecimals={false} />
-        <YAxis type="category" dataKey="label" width={104} tick={{ fontSize: 12 }} />
+        <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
+        <YAxis type="category" dataKey="label" width={yAxisWidth} tick={{ fontSize: 11 }} />
         <Tooltip cursor={{ fill: "var(--muted)" }} />
         <Bar dataKey="count" radius={[0, 8, 8, 0]}>
           {data.map((row) => (
@@ -325,10 +326,10 @@ function MovementChart({ d }: { d: DashboardSummary }) {
   ]
   return (
     <ChartContainer config={{ value: { label: t("dashboard.children") } }} className="h-56 w-full">
-      <BarChart data={data} margin={{ left: 8, right: 16 }}>
+      <BarChart data={data} margin={{ left: 0, right: 12 }}>
         <CartesianGrid vertical={false} strokeDasharray="3 3" />
         <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-        <YAxis allowDecimals={false} />
+        <YAxis allowDecimals={false} width={32} tick={{ fontSize: 11 }} />
         <Tooltip cursor={{ fill: "var(--muted)" }} />
         <Bar dataKey="value" name={t("dashboard.children")} radius={[8, 8, 0, 0]}>
           {data.map((row) => (

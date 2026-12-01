@@ -19,11 +19,11 @@ export function PinPage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-cream px-6">
-      <div className="absolute top-4 right-4">
+    <div className="flex min-h-dvh flex-col bg-cream px-6 py-4">
+      <div className="flex w-full justify-end">
         <LangToggle />
       </div>
-      <div className="w-full max-w-sm space-y-6 text-center">
+      <div className="mx-auto my-auto w-full max-w-sm space-y-6 py-4 text-center">
         <div>
           <div className="mx-auto mb-4 flex size-20 items-center justify-center rounded-3xl bg-saffron text-4xl text-white shadow-lg">
             <span aria-hidden>అ</span>

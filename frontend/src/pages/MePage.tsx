@@ -29,7 +29,7 @@ export function MePage() {
       </div>
       <DemoBanner />
 
-      <section className="flex items-center justify-between rounded-2xl border bg-card p-4">
+      <section className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-card p-4">
         <span className="font-semibold">{t("me.uiLanguage")}</span>
         <LangToggle />
       </section>

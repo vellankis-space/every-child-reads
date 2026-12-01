@@ -35,11 +35,11 @@ export function LanguageStep({ value, onChange }: { value: Lang | null; onChange
           onClick={() => onChange(l)}
           aria-pressed={value === l}
           className={cn(
-            "flex min-h-32 flex-col items-center justify-center gap-2 rounded-3xl border-2 bg-card p-4 transition",
+            "flex min-h-32 flex-col items-center justify-center gap-2 rounded-3xl border-2 bg-card p-3 transition sm:p-4",
             value === l ? "border-saffron bg-secondary shadow" : "border-border hover:border-saffron/50",
           )}
         >
-          <span className="font-heading text-4xl font-extrabold" lang={l}>
+          <span className="font-heading text-2xl font-extrabold min-[360px]:text-3xl sm:text-4xl" lang={l}>
             {l === "te" ? "తెలుగు" : "English"}
           </span>
           <span className="text-sm text-muted-foreground">{l === "te" ? t("common.telugu") : t("common.english")}</span>
@@ -161,11 +161,11 @@ export function ItemCheckStep({ items, marks, onMark, lang }: { items: string[];
       <p className="text-sm text-muted-foreground">{t("assess.itemHint")}</p>
       <ul className="space-y-2">
         {items.map((item, i) => (
-          <li key={i} className="flex items-center gap-3 rounded-2xl border bg-card p-2 pl-4">
-            <span className="min-w-0 flex-1 font-telugu text-4xl font-bold" lang={lang}>
+          <li key={i} className="flex items-center gap-2 rounded-2xl border bg-card p-2 pl-3 sm:gap-3 sm:pl-4">
+            <span className="min-w-0 flex-1 font-telugu text-2xl font-bold break-words min-[360px]:text-4xl" lang={lang}>
               {item}
             </span>
-            <div className="flex gap-1" role="radiogroup" aria-label={item}>
+            <div className="flex shrink-0 gap-1" role="radiogroup" aria-label={item}>
               {(
                 [
                   ["correct", CheckIcon, "bg-mark-read", t("assess.correct")],
@@ -181,7 +181,7 @@ export function ItemCheckStep({ items, marks, onMark, lang }: { items: string[];
                   aria-label={label}
                   onClick={() => onMark(i, m)}
                   className={cn(
-                    "flex size-12 items-center justify-center rounded-xl border-2 transition",
+                    "flex size-11 items-center justify-center rounded-xl border-2 transition sm:size-12",
                     marks[i] === m ? `${color} border-transparent text-white` : "border-border text-muted-foreground",
                   )}
                 >

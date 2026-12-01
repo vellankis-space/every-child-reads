@@ -33,9 +33,9 @@ export function SheetPage() {
         <Button variant="outline" size="icon" onClick={() => window.print()} aria-label="print">
           <PrinterIcon />
         </Button>
-        <Button asChild className="max-[359px]:min-w-11">
+        <Button asChild className="max-sm:min-w-11 max-sm:px-3">
           <a href={`/api/assessments/${id}/sheet.pdf`} download aria-label={t("sheet.downloadPdf")}>
-            <DownloadIcon /> <span className="max-[359px]:hidden">{t("sheet.downloadPdf")}</span>
+            <DownloadIcon /> <span className="max-sm:hidden">{t("sheet.downloadPdf")}</span>
           </a>
         </Button>
       </div>
@@ -75,7 +75,7 @@ export function SheetPage() {
         {s.error_words.length ? (
           <section>
             <h2 className="font-heading text-lg font-bold text-saffron">{bi(s.sections.error_words)}</h2>
-            <p className="reading-surface mt-2 text-2xl" lang={s.lang}>
+            <p className="reading-surface mt-2 text-2xl break-words" lang={s.lang}>
               {s.error_words.map((w, i) => (
                 <span key={i} className="mr-6 inline-block">
                   {w.expected}
@@ -91,7 +91,7 @@ export function SheetPage() {
             {s.drills.map((d) => (
               <div key={d.pattern_id}>
                 <div className="font-semibold">{bi(d.label)}</div>
-                <p className="font-telugu text-xl leading-loose" lang={s.lang}>
+                <p className="font-telugu text-xl leading-loose break-words" lang={s.lang}>
                   {d.items.join("   ")}
                 </p>
                 {bi(d.tip) ? <p className="text-xs text-muted-foreground">{bi(d.tip)}</p> : null}

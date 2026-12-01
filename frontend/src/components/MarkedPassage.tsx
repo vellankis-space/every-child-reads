@@ -38,7 +38,7 @@ export function MarkedPassage({
             transition={{ delay: i * stagger, duration: 0.25 }}
             onClick={interactive ? () => onSelect?.(w) : undefined}
             className={cn(
-              "mark-word mr-[0.35em] inline-block font-telugu",
+              "mark-word mr-[0.35em] inline-block max-w-full break-words font-telugu",
               `mark-${w.mark}`,
               interactive && "cursor-pointer hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-ring",
               selected === w.index && "bg-black/10 ring-2 ring-ring",
