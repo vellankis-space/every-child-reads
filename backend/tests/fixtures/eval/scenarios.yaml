@@ -1,0 +1,104 @@
+# Scripted evaluation clips. Each clip says exactly what the reader does; every word not
+# listed is read normally. The true mark of each word is derived from this file, so recording
+# a clip = following its script. Print the script with:
+#   uv run python scripts/bench_accuracy.py --print-script
+# Record each clip as backend/tests/fixtures/eval/<lang>/<id>.wav (16 kHz mono; any WAV/M4A
+# converted with: ffmpeg -i in.m4a -ac 1 -ar 16000 <id>.wav).
+#
+# Actions (one per entry, `at` = word / letter number starting at 0 as printed by --print-script):
+#   skip: true             - do not say this word                        -> skipped
+#   substitute: "word"     - say a different word instead                -> substituted
+#   mispronounce: "word"   - say a near miss (vowel length, ట/త, ...)     -> mispronounced
+#   repeat: true           - say the word twice                          -> read (+repetition)
+#   self_correct: "word"   - say this first, then the right word         -> read (+self_correction)
+#   insert: "word"         - say an extra word before this one           -> read (+insertion)
+#   pause: 4               - stay silent this many seconds before it     -> read (+hesitation)
+#   stop: true             - stop reading BEFORE this word (rest unread) -> not_reached from here
+#   chatter: "words"       - after stopping, say this (teacher/child talk, not reading)
+version: "2026.12.1"
+clips:
+  # ---------------- English ----------------
+  - {id: en-cat-01, passage: en-sentence-cat-1, note: "clean, natural pace"}
+  - {id: en-cat-02, passage: en-sentence-cat-1, note: "clean, slow and careful"}
+  - id: en-cat-03
+    passage: en-sentence-cat-1
+    do: [{at: 6, skip: true}, {at: 12, substitute: "man"}, {at: 15, mispronounce: "mai"}]
+  - id: en-cat-04
+    passage: en-sentence-cat-1
+    note: "skip the whole second sentence"
+    do: [{at: 4, skip: true}, {at: 5, skip: true}, {at: 6, skip: true}, {at: 7, skip: true}]
+  - id: en-cat-05
+    passage: en-sentence-cat-1
+    do: [{at: 9, self_correct: "sit"}, {at: 1, repeat: true}, {at: 13, stop: true}, {chatter: "okay that is all"}]
+  - {id: en-kite-01, passage: en-paragraph-kite-1, note: "clean"}
+  - id: en-kite-02
+    passage: en-paragraph-kite-1
+    do: [{at: 10, substitute: "farm"}, {at: 18, mispronounce: "go"}, {at: 26, substitute: "rope"}, {at: 35, skip: true}]
+  - id: en-kite-03
+    passage: en-paragraph-kite-1
+    note: "skip a whole line, then stop early"
+    do: [{at: 5, skip: true}, {at: 6, skip: true}, {at: 7, skip: true}, {at: 8, skip: true}, {at: 9, skip: true}, {at: 10, skip: true}, {at: 27, stop: true}]
+  - id: en-kite-04
+    passage: en-paragraph-kite-1
+    do: [{at: 12, pause: 4}, {at: 17, insert: "big"}, {at: 30, self_correct: "clap"}, {at: 38, mispronounce: "tree"}]
+  - id: en-kite-05
+    passage: en-paragraph-kite-1
+    note: "child-like: sounds out words slowly, many repeats"
+    do: [{at: 0, repeat: true}, {at: 4, self_correct: "ki"}, {at: 14, self_correct: "str"}, {at: 22, repeat: true}, {at: 32, mispronounce: "hand"}]
+  - {id: en-cvc-01, passage: en-word-cvc-1, note: "clean"}
+  - id: en-cvc-02
+    passage: en-word-cvc-1
+    do: [{at: 1, mispronounce: "dig"}, {at: 3, substitute: "pan"}, {at: 6, skip: true}, {at: 8, mispronounce: "rod"}]
+  - {id: en-letters-01, passage: en-letter-lower-1, note: "letter NAMES, clean (ay, bee, see, ...)"}
+  - {id: en-letters-02, passage: en-letter-lower-1, note: "letter SOUNDS, clean (a, buh, kuh, ...)"}
+  - id: en-letters-03
+    passage: en-letter-lower-1
+    do: [{at: 1, substitute: "d"}, {at: 3, substitute: "b"}, {at: 5, skip: true}, {at: 8, stop: true}]
+  # ---------------- Telugu ----------------
+  - {id: te-badi-01, passage: te-sentence-badi-1, note: "clean"}
+  - {id: te-badi-02, passage: te-sentence-badi-1, note: "clean, slow"}
+  - id: te-badi-03
+    passage: te-sentence-badi-1
+    do: [{at: 2, mispronounce: "వెళ్ళడు"}, {at: 6, mispronounce: "తాకి"}, {at: 7, mispronounce: "చెత్తు"}, {at: 11, skip: true}]
+  - id: te-badi-04
+    passage: te-sentence-badi-1
+    do: [{at: 1, substitute: "ఇంటికి"}, {at: 4, repeat: true}, {at: 8, self_correct: "మేద"}, {at: 10, stop: true}, {chatter: "అయిపోయింది టీచర్"}]
+  - {id: te-uru-01, passage: te-paragraph-uru-1, note: "clean"}
+  - id: te-uru-02
+    passage: te-paragraph-uru-1
+    do: [{at: 3, substitute: "సీతాపురం"}, {at: 9, substitute: "లేదు"}, {at: 15, substitute: "రాత్రి"}, {at: 22, mispronounce: "గటు"}]
+  - id: te-uru-03
+    passage: te-paragraph-uru-1
+    note: "skip the second sentence; read మా ఊరు అంటే as మా ఊరంటే (sandhi)"
+    do: [{at: 4, skip: true}, {at: 5, skip: true}, {at: 6, skip: true}, {at: 7, skip: true}, {at: 8, skip: true}, {at: 9, skip: true}]
+  - id: te-uru-04
+    passage: te-paragraph-uru-1
+    do: [{at: 12, mispronounce: "తమర"}, {at: 16, mispronounce: "పక్సులు"}, {at: 25, pause: 4}, {at: 29, insert: "వాళ్ళ"}, {at: 31, stop: true}]
+  - {id: te-kaki-01, passage: te-story-kaki-1, note: "clean"}
+  - id: te-kaki-02
+    passage: te-story-kaki-1
+    do: [{at: 6, mispronounce: "దాహము"}, {at: 9, mispronounce: "నీల్ల"}, {at: 22, stop: true}]
+  - id: te-kaki-03
+    passage: te-story-kaki-1
+    do: [{at: 16, mispronounce: "తివ్రంగా"}, {at: 28, substitute: "బిందె"}, {at: 36, mispronounce: "ముకు"}, {at: 44, self_correct: "ఉపయం"}, {at: 52, mispronounce: "ఒకొక"}, {at: 64, skip: true}]
+  - id: te-kaki-04
+    passage: te-story-kaki-1
+    note: "child-like: slow, akshara by akshara on long words"
+    do: [{at: 12, self_correct: "వెతి"}, {at: 22, self_correct: "అలసి"}, {at: 29, self_correct: "కనిపిం"}, {at: 45, repeat: true}, {at: 55, stop: true}]
+  - {id: te-words-01, passage: te-word-simple-1, note: "clean"}
+  - id: te-words-02
+    passage: te-word-simple-1
+    do: [{at: 0, mispronounce: "కకి"}, {at: 3, mispronounce: "పడి"}, {at: 5, substitute: "తలుపు"}, {at: 7, skip: true}]
+  - {id: te-achchulu-01, passage: te-letter-achchulu-1, note: "clean, a short pause after each letter"}
+  - id: te-achchulu-02
+    passage: te-letter-achchulu-1
+    do: [{at: 1, substitute: "అ"}, {at: 3, substitute: "ఇ"}, {at: 5, skip: true}, {at: 8, stop: true}]
+  - {id: te-hallulu-01, passage: te-letter-hallulu-1, note: "clean"}
+  - id: te-hallulu-02
+    passage: te-letter-hallulu-1
+    note: "retroflex / dental and voicing mix-ups"
+    do: [{at: 4, substitute: "త"}, {at: 5, substitute: "ద"}, {at: 1, substitute: "క"}, {at: 11, substitute: "ళ"}]
+  - id: te-hallulu-03
+    passage: te-letter-hallulu-1
+    note: "fast, no pauses between letters"
+    do: [{at: 9, stop: true}]

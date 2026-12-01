@@ -11,7 +11,8 @@ Decision table (thresholds in ``content/levels.yaml -> scoring``):
 | another word     | < sim_mispronounced   | strong                               | uncertain     |
 | another word     | < sim_mispronounced   | otherwise                            | substituted   |
 | nothing          | -                     | no speech where it should be         | skipped       |
-| nothing          | -                     | strong / weak / between              | read / skipped / uncertain |
+| nothing          | -                     | speech there, expected word fits     | read          |
+| nothing          | -                     | speech there, but not this word      | uncertain     |
 
 "Strong" = GOP >= gop_read_min **and** the expected word explains the span at least
 ``gop_ratio_read`` (near-miss band) or ``gop_ratio`` (substitution band) x as well as what
@@ -134,11 +135,15 @@ def merge_marks(
         elif asr_available:
             if not aligned:
                 mark = WordMark.uncertain
-            elif e.no_audio or g is None or g <= th.gop_weak_max:
-                mark = WordMark.skipped
-            elif g >= th.gop_read_min:
-                mark = WordMark.read
+            elif e.no_audio:
+                mark = WordMark.skipped  # no speech where the word should be
+            elif g is not None and g >= th.gop_read_min:
+                mark = WordMark.read  # the recogniser dropped it, the audio has it
+            elif e.start is None:
+                mark = WordMark.skipped  # no room for it between its neighbours
             else:
+                # Speech is there but it isn't this word, and the recogniser heard nothing we
+                # can name: don't accuse - let the teacher listen.
                 mark = WordMark.uncertain
             if e.no_audio:
                 detail["no_audio"] = True

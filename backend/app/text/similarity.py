@@ -51,8 +51,12 @@ def canonical(word: str, lang: str, variants: VariantRules | None = None) -> str
 
 
 def spoken_form(word: str, lang: str, variants: VariantRules | None = None) -> str:
-    """What the aligner should expect to hear for a reference / hypothesis word."""
-    return canonical(word, lang, variants)
+    """What the acoustic model should expect to hear: the normalised word with numbers spelled
+    out and hyphens as spaces. Matching rules (``variants``) are NOT applied - they make two
+    spellings compare equal, they are not pronunciations (``ఉన్నాయి`` must stay ``ఉన్నాయి``)."""
+    del variants
+    parts = [spell_number(normalize_word(p, lang), lang) for p in word.replace("-", " ").split()]
+    return " ".join(p for p in parts if p)
 
 
 def units(word: str, lang: str) -> list[str]:

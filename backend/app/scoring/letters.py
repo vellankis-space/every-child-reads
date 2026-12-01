@@ -27,6 +27,7 @@ from ..text.tokenize import Token
 from .merge import ScoredWord
 from .pipeline import ScoringOutput, _Timer
 from .prefix import align_hypothesis
+from .verify import voiced_seconds
 
 log = logging.getLogger(__name__)
 
@@ -59,6 +60,7 @@ def score_letters(
 ) -> ScoringOutput:
     timer = _Timer()
     cfg = content.letters
+    th = content.levels.scoring
     prov = {"rules_version": content.rules_version, "mode": "item_check", **registry.provenance(lang)}
     quality: dict = {"audio_seconds": round(clip.duration, 2)}
     if em is None:
@@ -116,7 +118,14 @@ def score_letters(
             detail.update({"p_target": round(p_target, 3), "heard_letter": hm.text})
             words.append(ScoredWord(i, t.surface, said, mark.value, hm.start, hm.end, round(conf, 3), detail))
         elif i <= last:
-            words.append(ScoredWord(i, t.surface, None, WordMark.skipped.value, None, None, None, detail))
+            # Nothing recognised for this letter. If the child said *something* there, we can't
+            # name it - leave it for the teacher; silence means it was skipped.
+            prev_end = max((m.end for k, m in prefix.pairs.items() if k < i and m.end is not None), default=0.0)
+            nxt = [m.start for k, m in prefix.pairs.items() if k > i and m.start is not None]
+            next_start = min(nxt) if nxt else clip.duration
+            spoke = next_start - prev_end >= 0.2 and voiced_seconds(clip, prev_end, next_start) >= th.gap_voiced_min_s
+            mark = WordMark.uncertain if spoke else WordMark.skipped
+            words.append(ScoredWord(i, t.surface, None, mark.value, None, None, None, detail))
         else:
             words.append(ScoredWord(i, t.surface, None, WordMark.not_reached.value, None, None, None, detail))
     quality["suggested"] = {m: sum(1 for w in words if w.mark == m) for m in {w.mark for w in words}}

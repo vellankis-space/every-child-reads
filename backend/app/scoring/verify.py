@@ -41,6 +41,11 @@ class Evidence:
     events: list[str] = field(default_factory=list)
 
 
+def voiced_seconds(clip: AudioClip, start: float, end: float, level: float = 0.02, frame_s: float = 0.02) -> float:
+    """Seconds of speech-like audio in [start, end) (not diluted by surrounding silence)."""
+    return voiced_share(clip, start, end, level, frame_s) * max(0.0, min(end, clip.duration) - max(0.0, start))
+
+
 def voiced_share(clip: AudioClip, start: float, end: float, level: float = 0.02, frame_s: float = 0.02) -> float:
     a, b = max(0, int(start * clip.sr)), min(len(clip.samples), int(end * clip.sr))
     seg = clip.samples[a:b]
@@ -141,7 +146,9 @@ def collect_evidence(
         nxt = [ev[k].start for k in range(j + 1, n) if ev[k].start is not None]
         right = min(nxt) if nxt else clip.duration
         run = list(range(i, j + 1))
-        heard_audio = right - left >= th.min_gap_s * len(run) and voiced_share(clip, left, right) >= th.gap_voiced_min
+        heard_audio = (
+            right - left >= th.min_gap_s * len(run) and voiced_seconds(clip, left, right) >= th.gap_voiced_min_s
+        )
         if not heard_audio or em is None:
             for k in run:
                 ev[k].no_audio = em is not None and not heard_audio

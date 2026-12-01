@@ -1,10 +1,11 @@
 # Orthographic equivalence rules applied to BOTH the reference word and the ASR hypothesis
 # before similarity is measured. Each rule is a regex substitution applied in order.
 # Purpose: do not count legitimate spelling variance of the recogniser as a child error.
-version: "2026.11.2"
+version: "2026.12.1"
 rules:
-  # Homorganic nasal + virama before a stop is equivalent to anusvara (పణ్ట ~ పంట, అఙ్క ~ అంక).
-  - pattern: "[\u0c19\u0c1e\u0c23\u0c28\u0c2e]\u0c4d(?=[\u0c15-\u0c2d])"
+  # Homorganic nasal + virama before a STOP is equivalent to anusvara (పణ్ట ~ పంట, అఙ్క ~ అంక).
+  # Only stops (క-ఘ చ-ఝ ట-ఢ త-ధ ప-భ): a doubled nasal (న్న in ఉన్నాయి, చిన్న) is not anusvara.
+  - pattern: "[\u0c19\u0c1e\u0c23\u0c28\u0c2e]\u0c4d(?=[\u0c15-\u0c18\u0c1a-\u0c1d\u0c1f-\u0c22\u0c24-\u0c27\u0c2a-\u0c2d])"
     replace: "\u0c02"
   # Candrabindu and the combining anusvara-above collapse onto anusvara.
   - pattern: "[\u0c01\u0c04]"
@@ -28,3 +29,10 @@ rules:
   # Geminate ళ is written both ళ్ళ and ళ్ల (నీళ్ళు ~ నీళ్లు, మళ్ళీ ~ మళ్లీ); recognisers emit either.
   - pattern: "\u0c33\u0c4d\u0c32"
     replace: "\u0c33\u0c4d\u0c33"
+  # Word-final i/u length is prosody, not spelling: readers lengthen the last vowel at a
+  # pause and recognisers write it either way (కాకి ~ కాకీ, ఉంది ~ ఉందీ). Length inside a
+  # word is still compared (కల / కాల).
+  - pattern: "\u0c40$"
+    replace: "\u0c3f"
+  - pattern: "\u0c42$"
+    replace: "\u0c41"

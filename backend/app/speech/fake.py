@@ -51,6 +51,15 @@ class FakeEmissions:
         return float(self.script.get("default_gop", 0.05))
 
     def align(self, words, lang, start_s=None, end_s=None, **_):
+        same = len(words) == len(self.heard) and all(
+            _norm(w) == _norm(h.text) or " " in w for w, h in zip(words, self.heard, strict=False)
+        )
+        if start_s is None and end_s is None and self.heard and same:
+            # aligning the transcript itself: keep the scripted word times (real pauses)
+            return [
+                WordSpan(i, w, h.start, h.end, self._score(w, h.start or 0.0, h.end or 0.0))
+                for i, (w, h) in enumerate(zip(words, self.heard, strict=True))
+            ]
         s0 = 0.0 if start_s is None else start_s
         s1 = self.duration if end_s is None else end_s
         step = (s1 - s0) / max(len(words), 1)

@@ -33,7 +33,12 @@ def download(name: str, spec: dict) -> None:
         from huggingface_hub import snapshot_download
 
         snapshot_download(model, allow_patterns=HF_WEIGHT_PATTERNS)
-    elif kind == "onnx_asr":
+    elif kind == "indic_multi":
+        # Gated: accept the terms on the model page and `huggingface-cli login` first.
+        from huggingface_hub import snapshot_download
+
+        snapshot_download(model, revision=spec.get("revision"))
+    elif kind in {"onnx_asr", "onnx_ctc_aligner"}:
         import onnx_asr
         from app.speech.onnx_asr_provider import onnx_local_dir
 
@@ -56,7 +61,7 @@ def main() -> None:
         names = list(speech.providers)
     else:
         prof = speech.profiles[args.profile]
-        names = [prof.aligner, *prof.asr.values()]
+        names = [*prof.aligner_names(), *prof.asr.values()]
 
     failed: dict[str, str] = {}
     for name in dict.fromkeys(names):

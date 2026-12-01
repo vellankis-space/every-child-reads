@@ -72,17 +72,23 @@ def load_wav(data: bytes | str, target_sr: int = SAMPLE_RATE) -> AudioClip:
 def chunk_boundaries(
     clip: AudioClip, max_seconds: float, search_seconds: float = 2.0, frame_ms: int = 20
 ) -> list[tuple[float, float]]:
-    """Split points for long audio: cut near each ``max_seconds`` multiple at the quietest frame."""
+    """Split points for long audio into chunks of at most ``max_seconds``.
+
+    Chunks are balanced (equal targets) rather than greedy, so the last one is never a short
+    stub with too little context for the recogniser; each cut is moved to the quietest frame
+    within ``search_seconds`` before its target."""
     dur = clip.duration
     if dur <= max_seconds:
         return [(0.0, dur)]
+    n = math.ceil(dur / max_seconds)
+    target_len = dur / n
     frame = int(clip.sr * frame_ms / 1000)
     n_frames = max(1, len(clip.samples) // frame)
     energy = np.array([float(np.mean(np.square(clip.samples[i * frame : (i + 1) * frame]))) for i in range(n_frames)])
     bounds: list[tuple[float, float]] = []
     start = 0.0
-    while dur - start > max_seconds:
-        target = start + max_seconds
+    for k in range(1, n):
+        target = min(start + max_seconds, k * target_len + search_seconds / 2)
         lo = int(max(start + 1.0, target - search_seconds) * clip.sr / frame)
         hi = int(min(dur - 0.5, target) * clip.sr / frame)
         cut_frame = lo + int(np.argmin(energy[lo:hi])) if hi > lo else int(target * clip.sr / frame)
