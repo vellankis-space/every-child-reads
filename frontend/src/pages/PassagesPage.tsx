@@ -112,7 +112,6 @@ export function PassagesPage() {
           </li>
         ))}
       </ul>
-      <p className="text-xs break-all text-muted-foreground">{meta.data.rules_version}</p>
 
       {editing ? <PassageDialog meta={meta.data} passage={editing === "new" ? null : editing} defaultLang={lang} onClose={() => setEditing(null)} /> : null}
     </div>

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 
 import { recorderSupport, WavRecorder } from "@/audio/recorder"
 import { ChunkyButton } from "@/components/ChunkyButton"
+import { GuidedPassage, NumberedItems } from "@/components/ReadingItems"
 import { LevelMeter } from "@/components/RecordRing"
 import { Button } from "@/components/ui/button"
 import type { Lang, Passage } from "@/lib/types"
@@ -41,6 +42,8 @@ export function ReadingStep({
   const [micError, setMicError] = useState<string | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  /** Teacher's "finger pointer": the sentence / item currently being read (UI only). */
+  const [pointer, setPointer] = useState<number | null>(null)
 
   useEffect(() => {
     if (!recording) {
@@ -106,17 +109,19 @@ export function ReadingStep({
 
   return (
     <div className="space-y-5 short:space-y-2">
+      <p className="text-center text-xs text-muted-foreground short:hidden">{t(isList ? "assess.orderHintList" : "assess.orderHintPassage")}</p>
       <div className="reading-surface" lang={lang} aria-live="off">
         {isList ? (
-          <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-center text-[clamp(1.25rem,5vw,2rem)] sm:grid-cols-3 sm:gap-x-4">
-            {passage.items.map((it, i) => (
-              <span key={i} className="min-w-0 font-bold break-words">
-                {it}
-              </span>
-            ))}
-          </div>
+          <NumberedItems
+            items={passage.items}
+            lang={lang}
+            active={pointer}
+            onSelect={(i) => setPointer(pointer === i ? null : i)}
+            className="text-[clamp(1.25rem,5vw,2rem)]"
+            render={(it) => <span className="font-bold">{it}</span>}
+          />
         ) : (
-          passage.text
+          <GuidedPassage text={passage.text} lang={lang} active={pointer} onActive={setPointer} />
         )}
       </div>
 

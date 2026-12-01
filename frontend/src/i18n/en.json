@@ -116,7 +116,9 @@
     "finishItems": "Finish",
     "tooQuiet": "The recording is very quiet. Please move closer and record again.",
     "tooShort": "The recording is too short.",
-    "submitting": "Uploading…"
+    "submitting": "Uploading…",
+    "orderHintList": "Read in number order: 1, 2, 3… Tap an item to point at it.",
+    "orderHintPassage": "Read sentence by sentence, in number order. Tap a sentence to highlight where the child is."
   },
   "progress": {
     "queued": "In queue",

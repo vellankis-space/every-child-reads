@@ -99,7 +99,7 @@ export function ResultsView({ a }: { a: Assessment }) {
         <section className="space-y-2">
           <h2 className="font-heading text-lg font-bold">{t("results.wordsTitle")}</h2>
           <p className="text-xs text-muted-foreground">{t("results.tapWord")}</p>
-          <MarkedPassage words={words} lang={a.lang} selected={selected?.index ?? null} onSelect={setSelected} />
+          <MarkedPassage words={words} lang={a.lang} mode={a.mode} sentences={a.passage?.sentences} selected={selected?.index ?? null} onSelect={setSelected} />
           <MarkLegend t={t} />
           <p className="text-[11px] text-muted-foreground">{t("results.uncertainNote")}</p>
         </section>
