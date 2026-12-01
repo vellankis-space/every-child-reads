@@ -36,17 +36,23 @@ class PassCriteria(BaseModel):
 
 
 class QualityThresholds(BaseModel):
-    min_mean_align_score: float = 0.18
+    min_mean_gop: float = 0.18
     min_rms: float = 0.004
     min_read_seconds: float = 1.0
 
 
 class ScoringThresholds(BaseModel):
-    align_read_min: float = 0.5
-    align_weak_max: float = 0.2
     sim_read_min: float = 0.85
     sim_mispronounced_min: float = 0.55
-    align_override_min: float = 0.85
+    gop_read_min: float = 0.5
+    gop_weak_max: float = 0.15
+    gop_ratio: float = 0.8
+    gop_ratio_read: float = 0.98
+    gop_veto_max: float = 0.02
+    min_gap_s: float = 0.15
+    gap_voiced_min: float = 0.25
+    tail_pause_s: float = 1.5
+    hesitation_s: float = 3.0
     min_coverage: float = 0.8
     prefix_tail_tolerance: int = 2
     quality: QualityThresholds = Field(default_factory=QualityThresholds)
@@ -165,8 +171,18 @@ class VariantsConfig(BaseModel):
 
 
 class SpeechProfile(BaseModel):
-    aligner: str
+    aligner: str | dict[str, str]  # one provider, or one per language
     asr: dict[str, str] = Field(default_factory=dict)
+
+    def aligner_for(self, lang: str) -> str:
+        if isinstance(self.aligner, str):
+            return self.aligner
+        if lang in self.aligner:
+            return self.aligner[lang]
+        return next(iter(self.aligner.values()))
+
+    def aligner_names(self) -> list[str]:
+        return [self.aligner] if isinstance(self.aligner, str) else list(dict.fromkeys(self.aligner.values()))
 
 
 class SpeechProviderDef(BaseModel):
@@ -220,6 +236,8 @@ class ContentStore:
         }
         self.variants_cfg = VariantsConfig(**_load_yaml(content_dir / "variants_te.yaml"))
         self.variants = VariantRules.from_list(self.variants_cfg.rules)
+        self.variants_en_cfg = VariantsConfig(**_load_yaml(content_dir / "variants_en.yaml"))
+        self.variants_en = VariantRules.from_list(self.variants_en_cfg.rules)
         self.validation_raw: dict = _load_yaml(content_dir / "passage_validation.yaml")
         self.speech = SpeechConfig(**_load_yaml(content_dir / "speech.yaml"))
 
@@ -235,10 +253,13 @@ class ContentStore:
                 f"protocol:{self.protocol.version}",
                 f"tarl:{self.tarl.version}",
                 f"patterns:{self.patterns['te'].version}/{self.patterns['en'].version}",
-                f"variants:{self.variants_cfg.version}",
+                f"variants:{self.variants_cfg.version}/{self.variants_en_cfg.version}",
                 f"validation:{self.validation_raw.get('version', '?')}",
             ]
         )
+
+    def variants_for(self, lang: str) -> VariantRules:
+        return self.variants if lang == "te" else self.variants_en
 
     def seed_passages(self, lang: str) -> PassagesFile:
         return PassagesFile(**_load_yaml(self.dir / "passages" / f"{lang}.yaml"))

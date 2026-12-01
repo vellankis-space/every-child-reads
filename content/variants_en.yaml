@@ -1,0 +1,48 @@
+# English equivalence rules applied to BOTH the reference word and the ASR hypothesis before
+# similarity is measured (after lowercasing). Regex substitutions, applied in order, on single
+# words or on two joined words (contractions are compared with the spaces removed).
+# Purpose: do not count spelling / formatting variance of the recogniser as a child error.
+version: "2026.12.1"
+rules:
+  # Hyphenated compounds read as two words (ice-cream ~ ice cream).
+  - pattern: "-"
+    replace: " "
+  # Contractions -> full forms (the recogniser may write either).
+  - pattern: "^(it|that|what|there|here|he|she|who|where|how|let)'s$"
+    replace: "\\1 is"
+  - pattern: "^let us$"
+    replace: "let is"
+  - pattern: "^i'm$"
+    replace: "i am"
+  - pattern: "^(you|we|they)'re$"
+    replace: "\\1 are"
+  - pattern: "^(i|you|we|they)'ve$"
+    replace: "\\1 have"
+  - pattern: "^(i|you|he|she|we|they|it)'ll$"
+    replace: "\\1 will"
+  - pattern: "^(i|you|he|she|we|they)'d$"
+    replace: "\\1 would"
+  - pattern: "^can't$"
+    replace: "can not"
+  - pattern: "^cannot$"
+    replace: "can not"
+  - pattern: "^won't$"
+    replace: "will not"
+  - pattern: "^(do|does|did|is|are|was|were|has|have|had|could|should|would|must)n't$"
+    replace: "\\1 not"
+  # Common spelling variants.
+  - pattern: "^(ok|o\\.k|okey)$"
+    replace: "okay"
+  - pattern: "^mum$"
+    replace: "mom"
+  - pattern: "^mummy$"
+    replace: "mommy"
+  - pattern: "^grey$"
+    replace: "gray"
+  - pattern: "^colour(s?)$"
+    replace: "color\\1"
+  - pattern: "^favourite$"
+    replace: "favorite"
+  # Possessive / leftover apostrophes are not pronounced differently (ravi's ~ ravis).
+  - pattern: "'"
+    replace: ""

@@ -1,33 +1,79 @@
 # Speech provider registry. Select a profile with ECR_SPEECH_PROFILE (default: "default").
 # Every model is local; swapping a model is an edit here, not a code change.
-version: "2026.11.1"
+#
+# Each profile names an ASR (what the child said) and an aligner (a CTC model that times the
+# words and scores each one against the expected text) per language.
+#   Telugu  - IndicConformer only, for both, in Telugu script (MIT).
+#   English - candidates are compared with backend/scripts/bench_accuracy.py; the best one is
+#             "default", the others stay selectable.
+version: "2026.12.1"
 
 profiles:
   default:
-    aligner: mms
+    aligner: { te: indicconformer_te_ctc, en: mms }
+    asr: { te: indicconformer_te, en: parakeet_tdt_en }
+  # Telugu IndicConformer-600M (gated on Hugging Face: accept the terms, `huggingface-cli login`,
+  # then `download_models.py --profile indic600`).
+  indic600:
+    aligner: { te: indicconformer_te_ctc, en: mms }
+    asr: { te: indicconformer_600m_te, en: parakeet_tdt_en }
+  # English candidates (Telugu identical to default)
+  en_whisper_mms:
+    aligner: { te: indicconformer_te_ctc, en: mms }
     asr: { te: indicconformer_te, en: whisper_turbo }
-  sravaani:
-    aligner: mms
-    asr: { te: sravaani_te, en: whisper_turbo }
+  en_parakeet_tdt_ctc:
+    aligner: { te: indicconformer_te_ctc, en: parakeet_ctc_en_aligner }
+    asr: { te: indicconformer_te, en: parakeet_tdt_en }
+  en_parakeet_ctc:
+    aligner: { te: indicconformer_te_ctc, en: parakeet_ctc_en_aligner }
+    asr: { te: indicconformer_te, en: parakeet_ctc_en }
   light:
-    aligner: mms
+    aligner: { te: indicconformer_te_int8_ctc, en: mms }
     asr: { te: indicconformer_te_int8, en: whisper_medium }
   aligner_only:
-    aligner: mms
+    aligner: { te: indicconformer_te_ctc, en: mms }
     asr: {}
   fake:
     aligner: fake
     asr: { te: fake, en: fake }
 
 providers:
+  # ---- aligners (CTC) ------------------------------------------------------------------------
+  # star_logprob: per-frame cost of the optional "garbage" unit between words (absorbs
+  #   repetitions / false starts). Must be clearly below a real token's log-prob.
+  # pad_s: how far a word's clip may extend into the surrounding silence.
+  indicconformer_te_ctc:
+    kind: onnx_ctc_aligner
+    model: OpenVoiceOS/ai4bharat-indicconformer-te-onnx   # AI4Bharat IndicConformer CTC, Telugu (MIT)
+    quantization: null
+    max_chunk_seconds: 25
+    star_logprob: -3.0
+    pad_s: 0.12
+  indicconformer_te_int8_ctc:
+    kind: onnx_ctc_aligner
+    model: OpenVoiceOS/ai4bharat-indicconformer-te-onnx
+    quantization: int8
+    max_chunk_seconds: 25
+    star_logprob: -3.0
+    pad_s: 0.12
   mms:
     kind: mms_aligner
-    model: MahmoudAshraf/mms-300m-1130-forced-aligner   # wav2vec2 MMS-300M CTC + uroman tokeniser (CC-BY-NC 4.0: demo use)
+    model: MahmoudAshraf/mms-300m-1130-forced-aligner   # wav2vec2 MMS-300M CTC + uroman (CC-BY-NC 4.0: demo use)
     dtype: auto            # float16 on cuda, float32 on mps/cpu
     window_seconds: 30
     context_seconds: 2
-    star_frequency: segment  # segment | edges | none  (absorbs repetitions / self-corrections)
+    star_logprob: -3.0
+    pad_s: 0.12
+  parakeet_ctc_en_aligner:
+    kind: onnx_ctc_aligner
+    model: nemo-parakeet-ctc-0.6b   # NVIDIA Parakeet-CTC 0.6B, English (CC-BY-4.0), 80 ms frames
+    quantization: null
+    max_chunk_seconds: 25
+    lowercase: true
+    star_logprob: -3.0
+    pad_s: 0.12
 
+  # ---- ASR -----------------------------------------------------------------------------------
   indicconformer_te:
     kind: onnx_asr
     model: OpenVoiceOS/ai4bharat-indicconformer-te-onnx   # AI4Bharat IndicConformer CTC, Telugu (MIT)
@@ -40,13 +86,26 @@ providers:
     quantization: int8
     lang: te
     max_chunk_seconds: 25
-  sravaani_te:
-    kind: onnx_asr
-    model: OpenVoiceOS/artpark-iisc-vaani-fastconformer-te-onnx   # IISc ARTPARK SraVaani-1.0 (licence: verify)
-    quantization: null
+  indicconformer_600m_te:
+    kind: indic_multi
+    model: ai4bharat/indic-conformer-600m-multilingual   # 600M hybrid CTC/RNNT, 22 languages (MIT, gated)
+    revision: null       # pin a commit hash once downloaded
+    decoding: ctc        # ctc | rnnt
     lang: te
     max_chunk_seconds: 25
 
+  parakeet_tdt_en:
+    kind: onnx_asr
+    model: nemo-parakeet-tdt-0.6b-v2   # NVIDIA Parakeet-TDT 0.6B v2, English (CC-BY-4.0)
+    quantization: null
+    lang: en
+    max_chunk_seconds: 25
+  parakeet_ctc_en:
+    kind: onnx_asr
+    model: nemo-parakeet-ctc-0.6b
+    quantization: null
+    lang: en
+    max_chunk_seconds: 25
   whisper_turbo:
     kind: whisper
     model: openai/whisper-large-v3-turbo

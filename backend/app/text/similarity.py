@@ -16,6 +16,7 @@ from rapidfuzz.distance import Levenshtein
 
 from .akshara import segment_aksharas
 from .normalize import normalize_word
+from .numbers import spell_number
 
 
 @dataclass
@@ -41,10 +42,17 @@ EMPTY_RULES = VariantRules()
 
 
 def canonical(word: str, lang: str, variants: VariantRules | None = None) -> str:
-    w = normalize_word(word, lang)
-    if lang == "te":
-        w = (variants or EMPTY_RULES).apply(w)
-    return w
+    """Matching form: normalised, numbers spelled out, language variant rules applied.
+
+    Multi-word inputs (two joined hypothesis words) are canonicalised word by word."""
+    parts = [spell_number(normalize_word(p, lang), lang) for p in word.split()]
+    rules = variants or EMPTY_RULES
+    return " ".join(rules.apply(p) for p in parts if p)
+
+
+def spoken_form(word: str, lang: str, variants: VariantRules | None = None) -> str:
+    """What the aligner should expect to hear for a reference / hypothesis word."""
+    return canonical(word, lang, variants)
 
 
 def units(word: str, lang: str) -> list[str]:
@@ -53,7 +61,9 @@ def units(word: str, lang: str) -> list[str]:
 
 def word_similarity(a: str, b: str, lang: str, variants: VariantRules | None = None) -> float:
     """Similarity in [0, 1]; 1.0 means orthographically equivalent after variant rules."""
-    ca, cb = canonical(a, lang, variants), canonical(b, lang, variants)
+    # spaces are not pronounced: "it's" ~ "it is", "ice-cream" ~ "ice cream", sandhi joins
+    ca = canonical(a, lang, variants).replace(" ", "")
+    cb = canonical(b, lang, variants).replace(" ", "")
     if not ca or not cb:
         return 0.0
     if ca == cb:

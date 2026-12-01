@@ -52,15 +52,16 @@ def test_unspoken_tail_is_not_reached_not_skipped_or_read(content):
 
 
 def test_substitution_is_marked_substituted_unless_aligner_is_very_sure(content):
-    # #9: "field" read as "farm" with a middling alignment score must count as an error.
+    # #9: "field" read as "farm" must count as an error unless the acoustics clearly say "field".
     fz = _kite(content)
     text = "ravi has a red kite he takes it to the farm the wind is strong today"
-    FakeSpeech.script = {"transcript": text, "scores": {10: 0.72}, "default_score": 0.95}
+    FakeSpeech.script = {"transcript": text, "gop": {"field": 0.3}}
     try:
         out = _score(content, fz, _clip())
         assert out.words[10].mark == "substituted"
         assert out.words[10].heard == "farm"
-        FakeSpeech.script = {"transcript": text, "scores": {10: 0.9}, "default_score": 0.95}
+        # "field" explains the audio as well as "farm" does -> don't accuse, flag it
+        FakeSpeech.script = {"transcript": text, "gop": {"field": 0.9}}
         out = _score(content, fz, _clip())
         assert out.words[10].mark == "uncertain"
     finally:

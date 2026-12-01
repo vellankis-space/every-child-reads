@@ -27,6 +27,7 @@ from ..recommend.pdf import render_sheet_pdf
 from ..recommend.sheet import build_sheet
 from ..schemas import ItemMarksIn, OverrideIn
 from ..scope import assert_student_visible
+from ..scoring.clips import snippet_bounds
 from ..serializers import assessment_json, name_of, passage_json, word_json
 from ..services import audio_expiry, finalize_item_check, suggest_start_level
 from ..speech.audio import load_wav
@@ -255,7 +256,10 @@ def get_snippet(assessment_id: int, db: DbDep, user: UserDep, index: int = Query
     if word is None or word.start_s is None or word.end_s is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "no timing for this word")
     clip = _clip_or_410(a)
-    part = clip.slice(word.start_s, word.end_s, pad_s=0.25)
+    bounds = snippet_bounds(((w.index, w.start_s, w.end_s) for w in a.words), index, clip.duration)
+    if bounds is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "no timing for this word")
+    part = clip.slice(*bounds)
     return Response(part.to_wav_bytes(), media_type="audio/wav")
 
 

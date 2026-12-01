@@ -82,6 +82,32 @@ class Aligner(Protocol):
         """
         ...
 
+    def analyse(self, audio: np.ndarray, sr: int) -> Emissions:
+        """Run the acoustic model once; later alignment / scoring calls reuse the result."""
+        ...
+
+
+@runtime_checkable
+class Emissions(Protocol):
+    """One recording's acoustic evidence (see ``ctc_aligner.CtcEmissions``)."""
+
+    duration: float
+
+    def align(
+        self, words: list[str], lang: str, start_s: float | None = None, end_s: float | None = None
+    ) -> list[WordSpan | None]:
+        """Align ``words`` in order inside the window; ``None`` for words the model can't spell.
+        ``WordSpan.score`` is the goodness of pronunciation (0..1). Raises ``AlignmentError``."""
+        ...
+
+    def gop(self, word: str, lang: str, start_s: float, end_s: float) -> float | None:
+        """How well ``word`` explains the span compared with anything else (0..1)."""
+        ...
+
+    def candidate_posteriors(self, candidates: list[str], lang: str, start_s: float, end_s: float) -> list[float]:
+        """Posterior over closed-set candidate texts for one span."""
+        ...
+
 
 @runtime_checkable
 class Transcriber(Protocol):

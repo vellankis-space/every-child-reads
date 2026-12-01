@@ -1,7 +1,7 @@
 # Reading ladder shared by both languages (NIPUN Bharat / ASER style).
 # Single source of truth for level order, scoring mode, colours and pass criteria.
 # Threshold values are initial seeds derived from NIPUN Bharat Lakshyas; CONFIRM WITH SCERT before Pilot.
-version: "2026.11.2"
+version: "2026.12.1"
 
 ladder: [beginner, letter, word, sentence, paragraph, story]
 
@@ -85,16 +85,28 @@ grade_expectations:
   4: story
   5: story
 
-# Word-mark thresholds used by scoring/merge.py. Calibrate on consented child recordings (Phase 2, T8).
+# Word-mark thresholds used by scoring/prefix.py, verify.py and merge.py (decision table in
+# merge.py). Initial values from adult/QA recordings; calibrate on the labelled eval clips with
+# backend/scripts/bench_accuracy.py and on consented child recordings (Phase 2, T8).
+#   sim_*  - orthographic similarity between the expected word and what the ASR heard (0..1)
+#   gop_*  - goodness of pronunciation: how well the expected word explains its audio span
+#            compared with anything else the acoustic model could hear there (0..1)
 scoring:
-  align_read_min: 0.50        # alignment confidence >= this is strong evidence the word was read
-  align_weak_max: 0.20        # below this the aligner found (almost) nothing for the word
   sim_read_min: 0.85          # ASR similarity >= this counts as read
-  sim_mispronounced_min: 0.55 # [sim_mispronounced_min, sim_read_min) -> mispronounced; below -> substituted
-  align_override_min: 0.85    # ASR heard another word but alignment >= this -> uncertain instead of substituted
+  sim_mispronounced_min: 0.55 # [this, sim_read_min) -> mispronounced; below -> substituted
+  gop_read_min: 0.50          # expected word fits its audio this well -> acoustic evidence it was read
+  gop_weak_max: 0.15          # at or below: the expected word is not in that audio
+  gop_ratio: 0.80             # heard another word, but the expected one fits >= this share as well -> uncertain
+  gop_ratio_read: 0.98        # heard a near-miss (e.g. short vowel); count as read only if the expected
+                              # word fits essentially as well (spelling variance), else mispronounced
+  gop_veto_max: 0.02          # ASR wrote the expected word but GOP is this low -> mispronounced (auto-correct)
+  min_gap_s: 0.15             # per missing word: shorter silence between neighbours means it was skipped
+  gap_voiced_min: 0.25        # share of voiced frames needed in that gap to look for the word there
+  tail_pause_s: 1.5           # after the last confident word, unmatched talk after this pause = chatter
+  hesitation_s: 3.0           # pause before a word longer than this is shown as hesitation
   min_coverage: 0.80          # share of the passage that must be reached to pass (unless time ran out)
-  prefix_tail_tolerance: 2    # reference words after the last ASR match we still try to align
+  prefix_tail_tolerance: 2    # reference words after the last ASR match we still check
   quality:
-    min_mean_align_score: 0.18  # below -> needs_rerecord
+    min_mean_gop: 0.18          # below (and few ASR matches) -> needs_rerecord
     min_rms: 0.004              # below -> silence
     min_read_seconds: 1.0

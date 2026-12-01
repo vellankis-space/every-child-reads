@@ -34,6 +34,14 @@ def build_provider(name: str, spec: SpeechProviderDef) -> Any:
         from .mms_aligner import MMSAligner
 
         return MMSAligner(name=name, **kwargs)
+    if kind == "onnx_ctc_aligner":
+        from .ctc_aligner import OnnxCtcAligner
+
+        return OnnxCtcAligner(name=name, **kwargs)
+    if kind == "indic_multi":
+        from .indic_multi_provider import IndicMultiTranscriber
+
+        return IndicMultiTranscriber(name=name, **kwargs)
     if kind == "onnx_asr":
         from .onnx_asr_provider import OnnxAsrTranscriber
 
@@ -43,6 +51,18 @@ def build_provider(name: str, spec: SpeechProviderDef) -> Any:
 
         return WhisperTranscriber(name=name, **kwargs)
     raise ValueError(f"unknown speech provider kind: {kind}")
+
+
+def _aligner_names(profile: Any) -> list[str]:
+    al = profile.aligner
+    return [al] if isinstance(al, str) else list(dict.fromkeys(al.values()))
+
+
+def _aligner_for(profile: Any, lang: str) -> str:
+    al = profile.aligner
+    if isinstance(al, str):
+        return al
+    return al.get(lang) or next(iter(al.values()))
 
 
 class SpeechRegistry:
@@ -67,8 +87,8 @@ class SpeechRegistry:
                 self._instances[name] = build_provider(name, spec)
             return self._instances[name]
 
-    def aligner(self) -> Aligner:
-        return self._get(self.profile.aligner)
+    def aligner(self, lang: str = "te") -> Aligner:
+        return self._get(_aligner_for(self.profile, lang))
 
     def transcriber(self, lang: str) -> Transcriber | None:
         if not self.asr_enabled:
@@ -78,7 +98,7 @@ class SpeechRegistry:
 
     # -- introspection -----------------------------------------------------------------------
     def provenance(self, lang: str) -> dict:
-        al = self.aligner().info()
+        al = self.aligner(lang).info()
         tr = self.transcriber(lang)
         return {
             "profile": self.profile_name,
@@ -89,7 +109,7 @@ class SpeechRegistry:
 
     def status(self) -> dict:
         providers = {}
-        for name in {self.profile.aligner, *self.profile.asr.values()}:
+        for name in {*_aligner_names(self.profile), *self.profile.asr.values()}:
             inst = self._instances.get(name)
             if inst is None:
                 spec = self.config.providers[name]
@@ -106,7 +126,7 @@ class SpeechRegistry:
             "profile": self.profile_name,
             "profiles": list(self.config.profiles),
             "asr_enabled": self.asr_enabled,
-            "aligner": self.profile.aligner,
+            "aligner": self.profile.aligner,  # name, or {lang: name}
             "asr": dict(self.profile.asr),
             "providers": providers,
         }
@@ -134,13 +154,14 @@ class SpeechRegistry:
             return True
 
         with inference_lock:
-            try:
-                al = self.aligner()
-            except Exception as exc:
-                log.exception("warmup could not build aligner %s", self.profile.aligner)
-                errors[self.profile.aligner] = f"build: {type(exc).__name__}: {exc}"[:200]
-            else:
-                attempt("load", al.name, al.load)
+            for al_name in _aligner_names(self.profile):
+                try:
+                    al = self._get(al_name)
+                except Exception as exc:
+                    log.exception("warmup could not build aligner %s", al_name)
+                    errors[al_name] = f"build: {type(exc).__name__}: {exc}"[:200]
+                else:
+                    attempt("load", al.name, al.load)
             for lang in ("te", "en"):
                 try:
                     tr = self.transcriber(lang)

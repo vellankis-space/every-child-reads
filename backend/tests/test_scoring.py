@@ -117,3 +117,16 @@ def test_patterns_english(content):
     found = {p["id"]: p["count"] for p in detect_patterns(words, "en", content)}
     assert found.get("blends") == 2
     assert found.get("sight_words") == 2
+
+
+def test_snippet_never_reaches_into_a_neighbouring_word():
+    from app.scoring.clips import snippet_bounds
+
+    timed = [(0, 1.00, 1.30), (1, 1.32, 1.60), (2, 2.50, 2.90), (3, None, None)]
+    # tight neighbours: clamp at the midpoints (1.31) instead of a 0.25 s pad into "0" and "2"
+    lo, hi = snippet_bounds(timed, 1, 10.0)
+    assert 1.30 <= lo <= 1.32 and hi <= 1.72
+    # isolated word: small margin before, a little more after
+    assert snippet_bounds(timed, 2, 10.0) == (2.44, 3.02)
+    assert snippet_bounds(timed, 3, 10.0) is None
+    assert snippet_bounds(timed, 0, 10.0)[0] == 0.94

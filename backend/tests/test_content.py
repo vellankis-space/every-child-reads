@@ -42,6 +42,19 @@ def test_validator_rejects_off_level(content):
 
 def test_speech_profiles_reference_defined_providers(content):
     for name, prof in content.speech.profiles.items():
-        assert prof.aligner in content.speech.providers, name
+        for a in prof.aligner_names():
+            assert a in content.speech.providers, name
         for p in prof.asr.values():
             assert p in content.speech.providers, name
+
+
+def test_telugu_uses_indicconformer_for_asr_and_alignment(content):
+    """Product decision: Telugu depends on IndicConformer only (no MMS/uroman, no SraVaani)."""
+    for name, prof in content.speech.profiles.items():
+        if name == "fake":
+            continue
+        al = content.speech.providers[prof.aligner_for("te")]
+        assert "indicconformer" in str(al.extra().get("model", "")).lower(), name
+        if "te" in prof.asr:
+            asr = content.speech.providers[prof.asr["te"]]
+            assert "indic" in str(asr.extra().get("model", "")).lower(), name
