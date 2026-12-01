@@ -18,7 +18,7 @@ uv run pytest tests/test_scoring.py::test_prefix_detection_partial_read   # sing
 uv run uvicorn app.main:app --reload            # API on :8000; also serves frontend/dist if built
 uv run python ../scripts/seed_demo.py --reset   # synthetic demo hierarchy, personas, passages
 uv run python ../scripts/download_models.py --profile default
-uv run python ../scripts/demo.py                # Demo Day: uvicorn + cloudflared quick tunnel + QR, one terminal
+uv run python ../scripts/demo.py                # Demo Day: uvicorn + cloudflared quick tunnel + QR, one terminal (macOS: double-click `Start Demo.command`)
 uv run python ../scripts/tunnel.py              # tunnel + QR only, for an already running server (--show URL: QR only)
 uv run python scripts/bench_latency.py --lang te --passage te-story-kaki-1 tests/fixtures/te-*.wav
 ```

@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import re
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -46,6 +47,28 @@ def announce(url: str) -> None:
     print(f"\n{bar}\n  Every Child Reads is live at:\n\n  {url}\n\n  Scan with the phone camera:\n", flush=True)
     render_qr(url)
     print(f"\n  {url}\n  (If the phone can't reach it yet, wait ~10 s and try again.)\n{bar}\n", flush=True)
+
+
+def ignore_stop_signals() -> None:
+    """Once shutdown has begun, ignore repeated Ctrl-C / SIGTERM / SIGHUP so cleanup can finish.
+
+    A terminal Ctrl-C or window close signals the whole process group, and `uv run` forwards the
+    signal again, so the script receives it twice; the second copy must not interrupt the cleanup."""
+    for name in ("SIGINT", "SIGTERM", "SIGHUP"):
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), signal.SIG_IGN)
+
+
+def _stop(*_: object) -> None:
+    ignore_stop_signals()  # first signal wins; copies that follow are dropped by the OS
+    raise KeyboardInterrupt
+
+
+def install_stop_handlers() -> None:
+    """Ctrl-C, `kill` and closing the Terminal window all start one clean shutdown."""
+    for name in ("SIGINT", "SIGTERM", "SIGHUP"):
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), _stop)
 
 
 def port_open(port: int) -> bool:
@@ -85,6 +108,7 @@ def run_tunnel(port: int, verbose: bool) -> int:
                 print(f"Tunnel connected. {url}", flush=True)
         return proc.wait()
     except KeyboardInterrupt:
+        ignore_stop_signals()
         print("\nStopping tunnel…", flush=True)
         proc.terminate()
         try:
@@ -100,6 +124,7 @@ def main() -> None:
     ap.add_argument("--verbose", action="store_true", help="keep showing all cloudflared log lines")
     ap.add_argument("--show", metavar="URL", help="only print a QR code for URL (no tunnel)")
     args = ap.parse_args()
+    install_stop_handlers()
     if args.show:
         announce(args.show)
         return

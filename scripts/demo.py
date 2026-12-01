@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import argparse
 import shutil
-import signal
 import subprocess
 import sys
 import threading
@@ -29,7 +28,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from tunnel import port_open, run_tunnel  # noqa: E402
+from tunnel import ignore_stop_signals, install_stop_handlers, port_open, run_tunnel  # noqa: E402
 
 BACKEND = Path(__file__).resolve().parents[1] / "backend"
 LOG = BACKEND / "data" / "uvicorn.log"
@@ -109,17 +108,13 @@ def tail(path: Path, n: int = 20) -> str:
         return ""
 
 
-def _raise_interrupt(*_: object) -> None:
-    raise KeyboardInterrupt
-
-
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--no-tunnel", action="store_true", help="start only the app server")
     ap.add_argument("--verbose", action="store_true", help="show all cloudflared log lines")
     args = ap.parse_args()
-    signal.signal(signal.SIGTERM, _raise_interrupt)  # `kill <pid>` shuts down as cleanly as Ctrl-C
+    install_stop_handlers()  # Ctrl-C, `kill` and closing the window (Start Demo.command) all stop cleanly
 
     server: Server | None = None
     try:
@@ -149,6 +144,7 @@ def main() -> None:
     except KeyboardInterrupt:
         pass
     finally:
+        ignore_stop_signals()
         if server:
             print("Stopping the app server …", flush=True)
             server.stop()

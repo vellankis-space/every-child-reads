@@ -10,6 +10,8 @@ and a printable practice sheet. HM / MEO / DEO dashboards roll the results up fr
 >
 > **Run it (after setup, §1):** `cd backend && uv run python ../scripts/demo.py` starts the app and a Cloudflare
 > tunnel and prints a QR code to scan with the phone. `--no-tunnel` runs the app only. Ctrl-C stops both.
+> On a Mac you can instead **double-click `Start Demo.command`** in Finder: it opens Terminal and runs the same
+> script; Ctrl-C or closing the window stops everything (first time from a downloaded ZIP: right-click → Open).
 > Pitch deck: [`docs/pitch/`](docs/pitch/) (PowerPoint + PDF).
 
 **Everything runs on one machine. No hosted API is called — audio and child data never leave the device.**
@@ -91,6 +93,7 @@ uv run python ../scripts/demo.py
 #    app only (no tunnel):            uv run python ../scripts/demo.py --no-tunnel
 #    or plain uvicorn:                uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 #    QR for an already running app:   uv run python ../scripts/tunnel.py
+#    macOS: double-click `Start Demo.command` in the repo root (same as the first line)
 ```
 
 Open <http://localhost:8000>, enter the PIN (`ECR_DEMO_PIN`, default `2026`), pick a persona (§4), then
