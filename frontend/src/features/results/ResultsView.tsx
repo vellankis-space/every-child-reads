@@ -203,9 +203,19 @@ function WordSheet({ a, word, onClose }: { a: Assessment; word: WordResult | nul
                   </Button>
                 </div>
               ) : null}
+              {Array.isArray(word.detail.events) && word.detail.events.length ? (
+                <div className="col-span-2 flex flex-wrap gap-1.5">
+                  {(word.detail.events as string[]).map((e) => (
+                    <span key={e} className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">
+                      {t(`results.events.${e}`, { defaultValue: e })}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
               {word.score !== null ? (
                 <p className="col-span-2 text-xs text-muted-foreground">
-                  align {Math.round((word.score ?? 0) * 100)}% {typeof word.detail.sim === "number" ? `· sim ${Math.round((word.detail.sim as number) * 100)}%` : ""}
+                  {t("results.match")} {Math.round((word.score ?? 0) * 100)}%
+                  {typeof word.detail.sim === "number" ? ` · ASR ${Math.round((word.detail.sim as number) * 100)}%` : ""}
                 </p>
               ) : null}
             </div>

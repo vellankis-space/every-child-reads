@@ -109,7 +109,7 @@
     "needsHttps": "The microphone needs a secure (https) connection. Open the QR link from the laptop or use the upload option.",
     "submit": "Score this reading",
     "itemTitle": "Mark each item",
-    "itemHint": "Tap ✓ if the child read it correctly, ✗ if not. Skip the ones not attempted.",
+    "itemHint": "Tap ✓ if the child read it correctly, ✗ if not, – if the child skipped it. Leave letters the child did not reach unmarked.",
     "correct": "Correct",
     "incorrect": "Not yet",
     "skipped": "Skipped",
@@ -118,7 +118,14 @@
     "tooShort": "The recording is too short.",
     "submitting": "Uploading…",
     "orderHintList": "Read in number order: 1, 2, 3… Tap an item to point at it.",
-    "orderHintPassage": "Read sentence by sentence, in number order. Tap a sentence to highlight where the child is."
+    "orderHintPassage": "Read sentence by sentence, in number order. Tap a sentence to highlight where the child is.",
+    "itemHintSuggested": "Marks are suggested from the recording. Listen with ▶ where unsure, fix any mark by tapping, then finish.",
+    "letterRecordHint": "Optional: record the child reading the letters in order. The app suggests ✓ / ✗ for you to check.",
+    "recordLetters": "Record letters",
+    "suggesting": "Listening to the letters…",
+    "suggested": "Suggestions ready — please check",
+    "suggestFailed": "Could not suggest marks. Please mark by hand.",
+    "checkThis": "check"
   },
   "progress": {
     "queued": "In queue",
@@ -176,7 +183,14 @@
     },
     "uncertainNote": "“Uncertain” means the system is not sure — never counted as wrong.",
     "newAssessment": "New assessment",
-    "stoppedEarly": "Stopped early: read {{pct}}% of the passage"
+    "stoppedEarly": "Stopped early: read {{pct}}% of the passage",
+    "events": {
+      "self_correction": "self-corrected",
+      "repetition": "repeated",
+      "insertion": "added a word",
+      "hesitation": "long pause"
+    },
+    "match": "match"
   },
   "sheet": {
     "title": "Practice sheet",

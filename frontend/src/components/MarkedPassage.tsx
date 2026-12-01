@@ -50,6 +50,11 @@ export function MarkedPassage({
         aria-label={`${w.index + 1}. ${w.expected}: ${w.mark}${w.heard ? `, heard ${w.heard}` : ""}`}
       >
         {w.expected}
+        {Array.isArray(w.detail?.events) && (w.detail.events as unknown[]).length ? (
+          <sup aria-hidden className="ml-0.5 font-sans text-[0.55em] text-muted-foreground">
+            •
+          </sup>
+        ) : null}
       </Comp>
     )
   }

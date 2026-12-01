@@ -5,12 +5,21 @@ import { useTranslation } from "react-i18next"
 import { useNavigate, useSearchParams } from "react-router"
 import { toast } from "sonner"
 
-import { keys, useCreateAssessment, useMeta, usePassage, useStudent, useSuggest } from "@/api/hooks"
+import { keys, useAssessment, useCreateAssessment, useMeta, usePassage, useStudent, useSuggest } from "@/api/hooks"
 import { ChunkyButton } from "@/components/ChunkyButton"
 import { ErrorState, Loading } from "@/components/States"
 import { Button } from "@/components/ui/button"
 import { ReadingStep, SubmitBar, type Recording } from "@/features/assess/ReadingStep"
-import { ConsentStep, ItemCheckStep, LanguageStep, PassageStep, StepHeader, type ItemMark } from "@/features/assess/steps"
+import {
+  ConsentStep,
+  ItemCheckStep,
+  LanguageStep,
+  LetterRecorder,
+  PassageStep,
+  StepHeader,
+  suggestionsFrom,
+  type ItemMark,
+} from "@/features/assess/steps"
 import { api, ApiError } from "@/lib/api"
 import { useBi } from "@/lib/i18n-helpers"
 import type { Assessment, Lang, Level, Passage } from "@/lib/types"
@@ -39,6 +48,11 @@ export function AssessNewPage() {
   const [recording, setRecording] = useState<Recording | null>(null)
   const [marks, setMarks] = useState<ItemMark[]>([])
   const [busy, setBusy] = useState(false)
+  // Spoken letter check: the draft assessment created by uploading the grid reading
+  const [draftId, setDraftId] = useState<number | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const [prefilled, setPrefilled] = useState(false)
+  const draft = useAssessment(draftId)
 
   const suggest = useSuggest(student.data ? studentId : null, lang)
   const preset = usePassage(presetPassage)
@@ -57,8 +71,27 @@ export function AssessNewPage() {
     if (suggest.data && !level && !presetPassage) setLevel(suggest.data.level)
   }, [suggest.data, level, presetPassage])
   useEffect(() => {
-    if (passage) setMarks(passage.items.map(() => "skipped"))
+    if (passage) setMarks(passage.items.map(() => "unmarked"))
+    setDraftId(null)
+    setPrefilled(false)
   }, [passage])
+  const suggestions = draft.data?.progress === "suggested" ? suggestionsFrom(draft.data.words) : null
+  useEffect(() => {
+    // Pre-fill once; after that the teacher's taps win.
+    if (suggestions && !prefilled) {
+      setMarks(suggestions.map((s) => (s.uncertain ? "unmarked" : s.mark)))
+      setPrefilled(true)
+    }
+  }, [suggestions, prefilled])
+  const letterStatus: "idle" | "suggesting" | "suggested" | "failed" = !draftId
+    ? uploading
+      ? "suggesting"
+      : "idle"
+    : draft.data?.progress === "suggested"
+      ? "suggested"
+      : draft.data?.progress === "suggest_failed" || draft.data?.status === "failed"
+        ? "failed"
+        : "suggesting"
 
   const steps: Step[] = useMemo(() => (presetLang || presetPassage ? ["passage", "consent", "reading"] : ["language", "passage", "consent", "reading"]), [presetLang, presetPassage])
   const stepIndex = steps.indexOf(step) + 1
@@ -82,30 +115,53 @@ export function AssessNewPage() {
     reading: passage?.mode === "item_check" ? t("assess.itemTitle") : t("assess.readingTitle"),
   }
 
+  function baseForm(): FormData {
+    const form = new FormData()
+    form.set("student_id", String(studentId))
+    form.set("passage_id", String(passage!.id))
+    form.set("lang", lang!)
+    form.set("consent", String(consent))
+    form.set("research_consent", String(research))
+    if (parentId) form.set("parent_assessment_id", String(parentId))
+    return form
+  }
+
+  async function uploadLetters(blob: Blob) {
+    if (!passage || !lang) return
+    setUploading(true)
+    setPrefilled(false)
+    try {
+      const form = baseForm()
+      form.set("audio", blob, "letters.wav")
+      const created = await create.mutateAsync(form)
+      setDraftId(created.id)
+    } catch (err) {
+      const reason = err instanceof ApiError && typeof err.detail === "object" && err.detail ? (err.detail as { reason?: string }).reason : undefined
+      toast.error(reason === "silence" ? t("assess.tooQuiet") : reason === "too_short" ? t("assess.tooShort") : t("errors.generic"))
+    } finally {
+      setUploading(false)
+    }
+  }
+
   async function submit() {
     if (!passage || !lang) return
     setBusy(true)
     try {
-      const form = new FormData()
-      form.set("student_id", String(studentId))
-      form.set("passage_id", String(passage.id))
-      form.set("lang", lang)
-      form.set("consent", String(consent))
-      form.set("research_consent", String(research))
-      if (parentId) form.set("parent_assessment_id", String(parentId))
+      const form = baseForm()
       if (passage.mode !== "item_check") {
         if (!recording) return
         form.set("audio", recording.blob, recording.source === "upload" ? "upload.wav" : "reading.wav")
       }
-      const created = await create.mutateAsync(form)
+      // A letter check that was recorded already has its draft; tap-only creates one now.
+      const id = passage.mode === "item_check" && draftId ? draftId : (await create.mutateAsync(form)).id
       if (passage.mode === "item_check") {
-        const done = await api.post<Assessment>(`/api/assessments/${created.id}/items`, { marks })
+        const done = await api.post<Assessment>(`/api/assessments/${id}/items`, { marks })
         // The create call cached the *draft*; replace it so the result page shows the outcome.
         qc.setQueryData(keys.assessment(done.id), done)
         void qc.invalidateQueries({ queryKey: keys.student(studentId) })
         navigate(`/assessments/${done.id}`, { replace: true })
       } else {
-        navigate(`/assessments/${created.id}`, { replace: true })
+        navigate(`/assessments/${id}`, { replace: true })
       }
     } catch (err) {
       const reason = err instanceof ApiError && typeof err.detail === "object" && err.detail ? (err.detail as { reason?: string }).reason : undefined
@@ -154,7 +210,22 @@ export function AssessNewPage() {
         {step === "consent" ? <ConsentStep consent={consent} research={research} onConsent={setConsent} onResearch={setResearch} days={7} /> : null}
         {step === "reading" && passage && lang ? (
           passage.mode === "item_check" ? (
-            <ItemCheckStep items={passage.items} marks={marks} lang={lang} onMark={(i, m) => setMarks((ms) => ms.map((x, k) => (k === i ? m : x)))} />
+            <ItemCheckStep
+              items={passage.items}
+              marks={marks}
+              lang={lang}
+              onMark={(i, m) => setMarks((ms) => ms.map((x, k) => (k === i ? m : x)))}
+              suggestions={suggestions}
+              assessmentId={draftId}
+              recorder={
+                <LetterRecorder
+                  maxSeconds={meta.data.protocol.recording.item_check_max_seconds ?? 90}
+                  busy={uploading || letterStatus === "suggesting" || busy}
+                  status={letterStatus}
+                  onRecorded={(blob) => void uploadLetters(blob)}
+                />
+              }
+            />
           ) : (
             <ReadingStep
               passage={passage}
@@ -176,7 +247,7 @@ export function AssessNewPage() {
         </div>
       ) : passage?.mode === "item_check" ? (
         <SubmitBar
-          disabled={marks.every((m) => m === "skipped")}
+          disabled={marks.every((m) => m === "unmarked") || letterStatus === "suggesting"}
           pending={busy || create.isPending}
           label={busy ? t("assess.submitting") : t("assess.finishItems")}
           onClick={() => void submit()}

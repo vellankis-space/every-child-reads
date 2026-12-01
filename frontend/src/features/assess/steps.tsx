@@ -1,12 +1,18 @@
-import { CheckIcon, MinusIcon, XIcon } from "lucide-react"
+import { CheckIcon, Loader2Icon, MicIcon, MinusIcon, PlayIcon, SquareIcon, XIcon } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
+
+import { recorderSupport, WavRecorder } from "@/audio/recorder"
+import { LevelMeter } from "@/components/RecordRing"
+import { OrderBadge } from "@/components/ReadingItems"
+import { Button } from "@/components/ui/button"
 
 import { usePassages } from "@/api/hooks"
 import { LevelBadge } from "@/components/LevelBadge"
 import { Loading } from "@/components/States"
 import { Checkbox } from "@/components/ui/checkbox"
 import { useBi } from "@/lib/i18n-helpers"
-import type { ContentMeta, Lang, Level, Passage, Suggestion } from "@/lib/types"
+import type { ContentMeta, Lang, Level, Passage, Suggestion, WordResult } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 export function StepHeader({ n, total, title }: { n: number; total: number; title: string }) {
@@ -152,46 +158,210 @@ export function ConsentStep({
   )
 }
 
-export type ItemMark = "correct" | "incorrect" | "skipped"
+export type ItemMark = "correct" | "incorrect" | "skipped" | "unmarked"
 
-export function ItemCheckStep({ items, marks, onMark, lang }: { items: string[]; marks: ItemMark[]; onMark: (i: number, m: ItemMark) => void; lang: Lang }) {
+/** Model suggestion for one letter (from the spoken letter check). */
+export interface ItemSuggestion {
+  mark: ItemMark
+  uncertain: boolean
+  heard: string | null
+  playable: boolean
+}
+
+export function suggestionsFrom(words: WordResult[] | undefined): ItemSuggestion[] | null {
+  if (!words?.length) return null
+  const map: Record<string, ItemMark> = { read: "correct", mispronounced: "incorrect", skipped: "skipped" }
+  return [...words]
+    .sort((a, b) => a.index - b.index)
+    .map((w) => ({
+      mark: map[w.mark] ?? "unmarked",
+      uncertain: w.mark === "uncertain",
+      heard: w.heard,
+      playable: w.start !== null,
+    }))
+}
+
+export function ItemCheckStep({
+  items,
+  marks,
+  onMark,
+  lang,
+  suggestions,
+  assessmentId,
+  recorder,
+}: {
+  items: string[]
+  marks: ItemMark[]
+  onMark: (i: number, m: ItemMark) => void
+  lang: Lang
+  suggestions?: ItemSuggestion[] | null
+  assessmentId?: number | null
+  /** Optional recorder panel (record the child reading the grid -> AI pre-fill). */
+  recorder?: React.ReactNode
+}) {
   const { t } = useTranslation()
+  const audioRef = useRef<HTMLAudioElement>(null)
+  const play = (i: number) => {
+    const el = audioRef.current
+    if (!el || !assessmentId) return
+    el.src = `/api/assessments/${assessmentId}/snippet?index=${i}`
+    void el.play()
+  }
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">{t("assess.itemHint")}</p>
-      <ul className="space-y-2">
-        {items.map((item, i) => (
-          <li key={i} className="flex items-center gap-2 rounded-2xl border bg-card p-2 pl-3 sm:gap-3 sm:pl-4">
-            <span className="min-w-0 flex-1 font-telugu text-2xl font-bold break-words min-[360px]:text-4xl" lang={lang}>
-              {item}
-            </span>
-            <div className="flex shrink-0 gap-1" role="radiogroup" aria-label={item}>
-              {(
-                [
-                  ["correct", CheckIcon, "bg-mark-read", t("assess.correct")],
-                  ["incorrect", XIcon, "bg-mark-skipped", t("assess.incorrect")],
-                  ["skipped", MinusIcon, "bg-mark-not-reached", t("assess.skipped")],
-                ] as const
-              ).map(([m, Icon, color, label]) => (
+      {recorder}
+      <p className="text-sm text-muted-foreground">{suggestions ? t("assess.itemHintSuggested") : t("assess.itemHint")}</p>
+      <audio ref={audioRef} preload="none" className="hidden" />
+      <ol className="space-y-2">
+        {items.map((item, i) => {
+          const sug = suggestions?.[i]
+          return (
+            <li
+              key={i}
+              className={cn(
+                "flex items-center gap-2 rounded-2xl border bg-card p-2 pl-2 sm:gap-3 sm:pl-3",
+                sug?.uncertain && marks[i] === "unmarked" && "border-amber-400 ring-2 ring-amber-300/60",
+              )}
+            >
+              <OrderBadge n={i + 1} />
+              <span className="min-w-0 flex-1 font-telugu text-2xl font-bold break-words min-[360px]:text-4xl" lang={lang}>
+                {item}
+                {sug?.uncertain ? <span className="ml-2 align-middle font-sans text-xs font-semibold text-amber-600">{t("assess.checkThis")}</span> : null}
+                {sug?.heard && sug.mark === "incorrect" ? (
+                  <span className="ml-2 align-middle font-sans text-xs text-muted-foreground">
+                    {t("results.heard")}: <span className="font-telugu">{sug.heard}</span>
+                  </span>
+                ) : null}
+              </span>
+              {sug?.playable && assessmentId ? (
                 <button
-                  key={m}
                   type="button"
-                  role="radio"
-                  aria-checked={marks[i] === m}
-                  aria-label={label}
-                  onClick={() => onMark(i, m)}
-                  className={cn(
-                    "flex size-11 items-center justify-center rounded-xl border-2 transition sm:size-12",
-                    marks[i] === m ? `${color} border-transparent text-white` : "border-border text-muted-foreground",
-                  )}
+                  onClick={() => play(i)}
+                  aria-label={`${t("results.play")} ${item}`}
+                  className="flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted"
                 >
-                  <Icon className="size-6" />
+                  <PlayIcon className="size-5" />
                 </button>
-              ))}
-            </div>
-          </li>
-        ))}
-      </ul>
+              ) : null}
+              <div className="flex shrink-0 gap-1" role="radiogroup" aria-label={item}>
+                {(
+                  [
+                    ["correct", CheckIcon, "bg-mark-read", t("assess.correct")],
+                    ["incorrect", XIcon, "bg-mark-substituted", t("assess.incorrect")],
+                    ["skipped", MinusIcon, "bg-mark-skipped", t("assess.skipped")],
+                  ] as const
+                ).map(([m, Icon, color, label]) => (
+                  <button
+                    key={m}
+                    type="button"
+                    role="radio"
+                    aria-checked={marks[i] === m}
+                    aria-label={label}
+                    onClick={() => onMark(i, marks[i] === m ? "unmarked" : m)}
+                    className={cn(
+                      "flex size-11 items-center justify-center rounded-xl border-2 transition sm:size-12",
+                      marks[i] === m ? `${color} border-transparent text-white` : "border-border text-muted-foreground",
+                    )}
+                  >
+                    <Icon className="size-6" />
+                  </button>
+                ))}
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
+  )
+}
+
+/** Compact recorder for the letter grid: record -> stop -> "Suggest marks". */
+export function LetterRecorder({
+  maxSeconds,
+  busy,
+  status,
+  onRecorded,
+}: {
+  maxSeconds: number
+  busy: boolean
+  status: "idle" | "suggesting" | "suggested" | "failed"
+  onRecorded: (blob: Blob, seconds: number) => void
+}) {
+  const { t } = useTranslation()
+  const support = recorderSupport()
+  const recRef = useRef<WavRecorder | null>(null)
+  const [active, setActive] = useState(false)
+  const [elapsed, setElapsed] = useState(0)
+  const [level, setLevel] = useState(0)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!active) return
+    const id = window.setInterval(() => {
+      const e = recRef.current?.elapsedSeconds ?? 0
+      setElapsed(e)
+      if (e >= maxSeconds) void stop()
+    }, 200)
+    return () => window.clearInterval(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, maxSeconds])
+  useEffect(() => () => void recRef.current?.cancel(), [])
+
+  async function start() {
+    setError(null)
+    const rec = new WavRecorder()
+    rec.onLevel = (rms) => setLevel(rms)
+    try {
+      await rec.start()
+      recRef.current = rec
+      setElapsed(0)
+      setActive(true)
+    } catch (err) {
+      setError((err as Error).message === "insecure" ? t("assess.needsHttps") : t("assess.micDenied"))
+    }
+  }
+  async function stop() {
+    const rec = recRef.current
+    if (!rec) return
+    recRef.current = null
+    setActive(false)
+    setLevel(0)
+    try {
+      const { blob, seconds } = await rec.stop()
+      onRecorded(blob, seconds)
+    } catch {
+      setError(t("errors.generic"))
+    }
+  }
+
+  const s = Math.floor(elapsed)
+  const clock = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`
+  return (
+    <div className="space-y-2 rounded-2xl border border-dashed bg-muted/40 p-3">
+      <p className="text-sm">{t("assess.letterRecordHint")}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          variant={active ? "destructive" : "outline"}
+          disabled={!support.ok || busy}
+          onClick={() => (active ? void stop() : void start())}
+          className="min-h-11"
+        >
+          {active ? <SquareIcon className="fill-current" /> : <MicIcon />}
+          {active ? `${t("common.stop")} · ${clock}` : t("assess.recordLetters")}
+        </Button>
+        {active ? <LevelMeter level={level} /> : null}
+        {status === "suggesting" ? (
+          <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
+            <Loader2Icon className="size-4 animate-spin" /> {t("assess.suggesting")}
+          </span>
+        ) : status === "suggested" ? (
+          <span className="text-sm font-semibold text-mark-read">{t("assess.suggested")}</span>
+        ) : status === "failed" ? (
+          <span className="text-sm text-destructive">{t("assess.suggestFailed")}</span>
+        ) : null}
+      </div>
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
     </div>
   )
 }
