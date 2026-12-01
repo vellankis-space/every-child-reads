@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
@@ -28,6 +28,15 @@ class LevelDef(BaseModel):
     label: Labelled
     label_en_ladder: str
     description: Labelled
+
+
+Difficulty = Literal["low", "medium", "high"]
+DIFFICULTIES: tuple[str, ...] = ("low", "medium", "high")
+
+
+class DifficultyDef(BaseModel):
+    order: int
+    label: Labelled
 
 
 class PassCriteria(BaseModel):
@@ -64,6 +73,8 @@ class LevelsConfig(BaseModel):
     levels: dict[str, LevelDef]
     pass_criteria: dict[str, dict[str, PassCriteria]]
     grade_expectations: dict[int, str]
+    # Difficulty *within* a level (passage choice only; scoring and pass criteria stay per level).
+    difficulties: dict[str, DifficultyDef] = Field(default_factory=dict)
     scoring: ScoringThresholds = Field(default_factory=ScoringThresholds)
 
     def order(self, level: str) -> int:
@@ -222,6 +233,7 @@ class SeedPassage(BaseModel):
     title: str
     topic: str = ""
     grade_hint: int | None = None
+    difficulty: Difficulty
     items: list[str] = Field(default_factory=list)
     text: str = ""
 

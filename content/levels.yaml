@@ -61,6 +61,19 @@ levels:
       te: "2వ తరగతి స్థాయి కథను ధారాళంగా చదవగలరు."
       en: "Reads a Class 2 level story fluently."
 
+# Difficulty of a passage *within* its level. Teachers filter the passage list by it; scoring,
+# pass criteria and the level result do not change. Every seed passage carries one.
+difficulties:
+  low:
+    order: 0
+    label: { te: "సులభం", en: "Low" }
+  medium:
+    order: 1
+    label: { te: "మధ్యస్థం", en: "Medium" }
+  high:
+    order: 2
+    label: { te: "కఠినం", en: "High" }
+
 # Criteria for *passing* the passage attempted at a level. accuracy = correct / attempted.
 # wcpm applies to oral_reading modes only.
 pass_criteria:

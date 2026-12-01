@@ -5,6 +5,7 @@ import { useOutletContext } from "react-router"
 import { toast } from "sonner"
 
 import { useArchivePassage, useMeta, usePassages, useSavePassage } from "@/api/hooks"
+import { DifficultyBadge, useDifficultyLabel } from "@/components/DifficultyBadge"
 import { LevelBadge } from "@/components/LevelBadge"
 import { DemoBanner, EmptyState, ErrorState, Loading } from "@/components/States"
 import { Button } from "@/components/ui/button"
@@ -14,7 +15,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { api, ApiError } from "@/lib/api"
-import type { ContentMeta, Lang, Level, Passage, Persona } from "@/lib/types"
+import { DIFFICULTIES, type ContentMeta, type Difficulty, type Lang, type Level, type Passage, type Persona } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 export function PassagesPage() {
@@ -72,6 +73,7 @@ export function PassagesPage() {
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <LevelBadge level={p.level} size="sm" showEnglishLadder={p.lang === "en"} />
+                  <DifficultyBadge difficulty={p.difficulty} />
                   <span>{t("passages.wordCount", { count: p.word_count })}</span>
                   <span className="rounded-full bg-muted px-2 py-0.5">{t(`passages.status.${p.status}`)}</span>
                   {p.metrics?.validation_ok === false ? (
@@ -120,9 +122,11 @@ export function PassagesPage() {
 
 function PassageDialog({ meta, passage, defaultLang, onClose }: { meta: ContentMeta; passage: Passage | null; defaultLang: Lang; onClose: () => void }) {
   const { t } = useTranslation()
+  const difficultyLabel = useDifficultyLabel()
   const save = useSavePassage()
   const [lang, setLang] = useState<Lang>(passage?.lang ?? defaultLang)
   const [level, setLevel] = useState<Level>(passage?.level ?? "paragraph")
+  const [difficulty, setDifficulty] = useState<Difficulty>(passage?.difficulty ?? "medium")
   const [title, setTitle] = useState(passage?.title ?? "")
   const [text, setText] = useState(passage?.text ?? "")
   const [items, setItems] = useState((passage?.items ?? []).join("\n"))
@@ -138,6 +142,7 @@ function PassageDialog({ meta, passage, defaultLang, onClose }: { meta: ContentM
   const body = () => ({
     lang,
     level,
+    difficulty,
     mode,
     title,
     text: isText ? text : "",
@@ -214,6 +219,25 @@ function PassageDialog({ meta, passage, defaultLang, onClose }: { meta: ContentM
               </SelectContent>
             </Select>
           </div>
+          <div className="space-y-1">
+            <Label>{t("passages.difficulty")}</Label>
+            <Select value={difficulty} onValueChange={(v) => setDifficulty(v as Difficulty)}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {DIFFICULTIES.map((d) => (
+                  <SelectItem key={d} value={d}>
+                    {difficultyLabel(d)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="p-grade">{t("passages.gradeHint")}</Label>
+            <Input id="p-grade" inputMode="numeric" value={grade} onChange={(e) => setGrade(e.target.value)} />
+          </div>
           <div className="space-y-1 sm:col-span-2">
             <Label htmlFor="p-title">{t("passages.titleField")}</Label>
             <Input id="p-title" value={title} onChange={(e) => setTitle(e.target.value)} lang={lang} />
@@ -222,13 +246,9 @@ function PassageDialog({ meta, passage, defaultLang, onClose }: { meta: ContentM
             <Label htmlFor="p-body">{isText ? t("passages.text") : t("passages.items")}</Label>
             <Textarea id="p-body" rows={isText ? 7 : 8} lang={lang} className="font-telugu text-base" value={isText ? text : items} onChange={(e) => (isText ? setText(e.target.value) : setItems(e.target.value))} />
           </div>
-          <div className="space-y-1">
+          <div className="space-y-1 sm:col-span-2">
             <Label htmlFor="p-topic">{t("passages.topic")}</Label>
             <Input id="p-topic" value={topic} onChange={(e) => setTopic(e.target.value)} />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="p-grade">{t("passages.gradeHint")}</Label>
-            <Input id="p-grade" inputMode="numeric" value={grade} onChange={(e) => setGrade(e.target.value)} />
           </div>
         </div>
         {check ? (

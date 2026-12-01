@@ -26,6 +26,7 @@ const passageFor = (lang: Lang, level: Level, mode: Mode): Passage => ({
   slug: `${lang}-${level}`,
   lang,
   level,
+  difficulty: "medium",
   mode,
   title: "Test",
   text: lang === "en" ? "I see a cat. The cat is black." : "రాము బడికి వెళ్ళాడు. సీత పాట పాడింది.",

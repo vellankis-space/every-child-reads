@@ -257,6 +257,7 @@ def seed_passages(db) -> dict[str, dict[str, list[Passage]]]:
                 source=f.source,
                 topic=sp.topic,
                 grade_hint=sp.grade_hint,
+                difficulty=sp.difficulty,
                 rules_version=content.rules_version,
             )
             db.add(p)

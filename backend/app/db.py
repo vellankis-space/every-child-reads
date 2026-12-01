@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Generator
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -45,6 +45,16 @@ def init_db() -> None:
     from . import models  # noqa: F401  (register tables)
 
     Base.metadata.create_all(bind=engine)
+    _add_missing_columns()
+
+
+def _add_missing_columns() -> None:
+    """There are no migrations: add columns introduced after a DB was created so it keeps working
+    until the next ``seed_demo.py --reset``."""
+    cols = {c["name"] for c in inspect(engine).get_columns("passages")}
+    if "difficulty" not in cols:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE passages ADD COLUMN difficulty VARCHAR(8) NOT NULL DEFAULT 'medium'"))
 
 
 def get_db() -> Generator[Session, None, None]:

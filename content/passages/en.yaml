@@ -1,5 +1,8 @@
 # Seed English passages across the ladder (Indian-English early readers).
 # STATUS: DRAFT – review with a primary-school English teacher before Demo Day.
+# difficulty (low | medium | high) ranks passages *within* a level by the validator metrics
+# (fk_grade, avg_word_len, length). Every level has at least one of each.
+# Passages marked "NEW (Dec 2026)" were drafted for the difficulty filter.
 version: "2026.11.1"
 lang: en
 source: "DRAFT – teacher review pending"
@@ -11,6 +14,7 @@ passages:
     title: "Lowercase letters – 1"
     topic: letters
     grade_hint: 1
+    difficulty: low
     items: [a, b, c, d, e, f, g, h, i, j]
   - slug: en-letter-lower-2
     level: letter
@@ -18,7 +22,17 @@ passages:
     title: "Lowercase letters – 2"
     topic: letters
     grade_hint: 1
+    difficulty: medium
     items: [m, n, o, p, r, s, t, u, v, w]
+  # NEW (Dec 2026): letters children often confuse.
+  - slug: en-letter-confusable-1
+    level: letter
+    mode: item_check
+    title: "Tricky letters – 1"
+    topic: letters
+    grade_hint: 1
+    difficulty: high
+    items: [b, d, p, q, g, j, y, h, n, u, m, w]
 
   # ---------------- CVC words (word_list) ----------------
   - slug: en-word-cvc-1
@@ -27,6 +41,7 @@ passages:
     title: "CVC words – 1"
     topic: everyday
     grade_hint: 1
+    difficulty: low
     items: [cat, dog, sun, pen, cup, hat, pig, bus, red, map]
   - slug: en-word-cvc-2
     level: word
@@ -34,7 +49,17 @@ passages:
     title: "CVC words – 2"
     topic: everyday
     grade_hint: 1
+    difficulty: medium
     items: [bed, fan, lid, mop, nut, jam, hen, fox, wig, bag]
+  # NEW (Dec 2026): four-letter words with blends and digraphs.
+  - slug: en-word-blends-1
+    level: word
+    mode: word_list
+    title: "Blend words – 1"
+    topic: everyday
+    grade_hint: 2
+    difficulty: high
+    items: [frog, ship, milk, drum, hand, jump, fish, tent, chin, plum]
 
   # ---------------- Sentences (oral_reading) ----------------
   - slug: en-sentence-cat-1
@@ -43,6 +68,7 @@ passages:
     title: "My cat"
     topic: pets
     grade_hint: 1
+    difficulty: low
     text: >-
       I see a cat. The cat is black. It sits on a mat. I like my cat.
   - slug: en-sentence-school-1
@@ -51,8 +77,20 @@ passages:
     title: "My school"
     topic: school
     grade_hint: 1
+    difficulty: medium
     text: >-
       This is my school. My school is big. We play in the ground. We read in the class. I love my school.
+  # NEW (Dec 2026): longer words and sentences.
+  - slug: en-sentence-grandma-1
+    level: sentence
+    mode: oral_reading
+    title: "My grandma"
+    topic: family
+    grade_hint: 2
+    difficulty: high
+    text: >-
+      My grandma lives in a small village. She has a garden full of flowers. Every evening I help her water the plants.
+      She tells me stories from long ago. I love to stay with my grandma.
 
   # ---------------- Paragraph (oral_reading) ----------------
   - slug: en-paragraph-kite-1
@@ -61,6 +99,7 @@ passages:
     title: "The red kite"
     topic: play
     grade_hint: 2
+    difficulty: low
     text: >-
       Ravi has a red kite. He takes it to the field. The wind is strong today. The kite goes up and up.
       Ravi runs with the string. His friend Sita claps her hands. The kite flies above the trees.
@@ -71,18 +110,47 @@ passages:
     title: "The hen and her chicks"
     topic: animals
     grade_hint: 2
+    difficulty: medium
     text: >-
       Every morning a hen walks in the yard. She has five little chicks. The chicks follow her everywhere.
       She finds grain for them to eat. When a cat comes near, she spreads her wings. The chicks hide under her.
       The cat goes away. The hen is a good mother.
+  # NEW (Dec 2026): longer sentences and more varied words.
+  - slug: en-paragraph-zoo-1
+    level: paragraph
+    mode: oral_reading
+    title: "Our trip to the zoo"
+    topic: school
+    grade_hint: 3
+    difficulty: high
+    text: >-
+      Our class went on a trip to the zoo last Friday. We travelled by bus with our teacher.
+      First we saw the elephants spraying water with their trunks. Then we watched the monkeys jumping
+      from branch to branch. The tiger was sleeping in the shade of a tree. At lunch we shared our food
+      and sang songs together. On the way home everyone was tired but happy.
 
   # ---------------- Story (oral_reading) ----------------
+  # NEW (Dec 2026): short sentences and simple words.
+  - slug: en-story-ram-dog-1
+    level: story
+    mode: oral_reading
+    title: "Ram and his dog"
+    topic: pets
+    grade_hint: 2
+    difficulty: low
+    text: >-
+      Ram has a little dog. The dog is named Jim. Jim is brown and white. Each day Ram and Jim go to the park.
+      Ram throws a ball. Jim runs fast and gets the ball. One day the ball fell in the pond. Jim did not stop.
+      He jumped in the pond. He swam to the ball and got it. Then he ran back to Ram. Jim was all wet.
+      He shook his fur. Now Ram was wet too! Ram laughed and laughed. He gave Jim a big hug.
+      Ram and Jim are best friends.
   - slug: en-story-crow-1
     level: story
     mode: oral_reading
     title: "The thirsty crow"
     topic: fable
     grade_hint: 3
+    difficulty: high
     text: >-
       It was a hot summer day. A crow was very thirsty. He flew here and there looking for water.
       The ponds were dry. The wells were empty. At last he saw a pot in a garden.
@@ -96,6 +164,7 @@ passages:
     title: "The lion and the mouse"
     topic: fable
     grade_hint: 3
+    difficulty: medium
     text: >-
       One day a lion was sleeping in the forest. A little mouse ran over his face.
       The lion woke up and caught the mouse in his big paw. The mouse was afraid.

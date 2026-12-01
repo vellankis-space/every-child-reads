@@ -18,6 +18,8 @@ uv run pytest tests/test_scoring.py::test_prefix_detection_partial_read   # sing
 uv run uvicorn app.main:app --reload            # API on :8000; also serves frontend/dist if built
 uv run python ../scripts/seed_demo.py --reset   # synthetic demo hierarchy, personas, passages
 uv run python ../scripts/download_models.py --profile default
+uv run python ../scripts/demo.py                # Demo Day: uvicorn + cloudflared quick tunnel + QR, one terminal
+uv run python ../scripts/tunnel.py              # tunnel + QR only, for an already running server (--show URL: QR only)
 uv run python scripts/bench_latency.py --lang te --passage te-story-kaki-1 tests/fixtures/te-*.wav
 ```
 
@@ -82,13 +84,15 @@ assigns the TaRL group and activity, and `recommend/sheet.py` and `pdf.py` build
 
 **Content is data, not code.** `content/*.yaml` holds the level ladder, scoring thresholds, protocol,
 TaRL rules, error patterns, Telugu orthographic variants, the passage validator rules and the seed
-passages. It is loaded and typed by `app/content/loader.py` (pydantic, cached). Passages are validated
+passages (each tagged `difficulty` low/medium/high within its level; the assess picker filters by it,
+scoring ignores it). It is loaded and typed by `app/content/loader.py` (pydantic, cached). Passages are validated
 and their tokenisation frozen on save (`app/content/passages.py`, `app/text/`). Every result is stamped
 with `rules_version`. Change thresholds and copy in YAML, then re-seed; `tests/test_content.py` runs
 the validator over all seed passages.
 
 **Data.** SQLAlchemy 2 models in `app/models.py`. The database is SQLite (WAL), created with
-`create_all`; there are no migrations. SQLite drops tzinfo on read, so compare stored datetimes via
+`create_all`; there are no migrations (`db._add_missing_columns` patches the one column added later,
+`passages.difficulty`, until the next `--reset`). SQLite drops tzinfo on read, so compare stored datetimes via
 `models.as_utc()`. Audio is kept under `backend/data/audio` and deleted by an hourly retention sweep
 (`services.sweep_expired_audio`).
 

@@ -83,6 +83,7 @@ def seed_minimal(db, content) -> dict:
                 slug=sp.slug,
                 lang=lang,
                 level=sp.level,
+                difficulty=sp.difficulty,
                 mode=sp.mode,
                 title=sp.title,
                 text=fz.text,

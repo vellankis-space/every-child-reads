@@ -7,6 +7,10 @@ skipped / not reached / uncertain), recurring akshara patterns, the TaRL group w
 and a printable practice sheet. HM / MEO / DEO dashboards roll the results up from class to district.
 
 > **Demo Day checklist and hand-off: see [`DEMO_DAY_PLAN.md`](DEMO_DAY_PLAN.md).**
+>
+> **Run it (after setup, §1):** `cd backend && uv run python ../scripts/demo.py` starts the app and a Cloudflare
+> tunnel and prints a QR code to scan with the phone. `--no-tunnel` runs the app only. Ctrl-C stops both.
+> Pitch deck: [`docs/pitch/`](docs/pitch/) (PowerPoint + PDF).
 
 **Everything runs on one machine. No hosted API is called — audio and child data never leave the device.**
 
@@ -22,7 +26,8 @@ every-child-reads/
 ├── frontend/           React 19 PWA · Tailwind 4 · shadcn/ui · Vite 8      (Node ^20.19 or ≥ 22.12)
 │   └── e2e/            Playwright end-to-end tests
 ├── content/            YAML: ladder, protocol, TaRL rules, patterns, variants, validation, speech, seed passages
-└── scripts/            seed_demo.py · download_models.py   (run from backend/)
+├── docs/pitch/         Demo Day pitch deck (.pptx + .pdf)
+└── scripts/            demo.py · tunnel.py · seed_demo.py · download_models.py   (run from backend/)
 ```
 
 ---
@@ -70,7 +75,8 @@ cp .env.example .env
 # 4. models (one-off, needs internet, ~3 GB) — ONNX ASR under backend/models, the rest in ~/.cache/huggingface
 uv run python ../scripts/download_models.py --profile default      # or --all for every provider
 
-# 5. demo data: synthetic district → mandals → schools → classes → 350 children, 2 cycles, 21 seed passages
+# 5. demo data: synthetic district → mandals → schools → classes → 350 children, 2 cycles, 31 seed passages
+#    (every level has a Low, Medium and High difficulty passage in Telugu and English)
 uv run python ../scripts/seed_demo.py --reset
 #    any "! <slug>: [...]" line means a seed passage fails the level validator — fix it in content/passages/
 
@@ -78,10 +84,13 @@ uv run python ../scripts/seed_demo.py --reset
 cd ../frontend && npm ci && npm run build && cd ../backend
 
 # 7. check
-uv run pytest            # expect all tests to pass (27)
+uv run pytest            # expect all tests to pass (75)
 
-# 8. run
-uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
+# 8. run — app + Cloudflare quick tunnel + QR code in one terminal (Ctrl-C stops both)
+uv run python ../scripts/demo.py
+#    app only (no tunnel):            uv run python ../scripts/demo.py --no-tunnel
+#    or plain uvicorn:                uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
+#    QR for an already running app:   uv run python ../scripts/tunnel.py
 ```
 
 Open <http://localhost:8000>, enter the PIN (`ECR_DEMO_PIN`, default `2026`), pick a persona (§4), then
@@ -127,7 +136,7 @@ UI flows, meaningless for accuracy. If you open `:8000` and get JSON saying *fro
 | Path | When | How |
 |---|---|---|
 | **Cloudflare named tunnel** | you own a domain on Cloudflare and want a fixed URL | On the mini, once: `cloudflared tunnel login` → `cloudflared tunnel create ecr` → `cloudflared tunnel route dns ecr ecr.<domain>` → write `~/.cloudflared/config.yml` (below) → `cloudflared service install` (no `sudo`: the root service doesn't read `~/.cloudflared`). Set `ECR_COOKIE_SECURE=true`. Bind uvicorn to `127.0.0.1:8000`. |
-| **Cloudflare quick tunnel** (Demo Day setup) | no domain needed; mini at home | `cloudflared tunnel --url http://localhost:8000` → open the printed `https://…trycloudflare.com` URL on the phone. Free, no account. The URL changes whenever `cloudflared` restarts, so leave it running. Set `ECR_COOKIE_SECURE=true`. |
+| **Cloudflare quick tunnel** (Demo Day setup) | no domain needed; mini at home | From `backend/`: `uv run python ../scripts/tunnel.py` (wraps `cloudflared tunnel --url http://localhost:8000`) → scan the QR code it prints with the phone camera, or open the printed `https://…trycloudflare.com` URL. `--show <url>` prints a QR for any other URL (named tunnel, mkcert). Free, no account. The URL changes whenever `cloudflared` restarts, so leave it running. Set `ECR_COOKIE_SECURE=true`. |
 | **Offline hotspot + mkcert** | no internet at the venue | macOS: System Settings → Sharing → Internet Sharing (share Ethernet/Wi-Fi to Wi-Fi). In `backend/`: `mkcert -install && mkcert <mac-lan-ip>` then `uv run uvicorn app.main:app --host 0.0.0.0 --port 8443 --ssl-keyfile <ip>-key.pem --ssl-certfile <ip>.pem`. Set `ECR_COOKIE_SECURE=true`. Install the mkcert root CA on the demo phone once (find it with `mkcert -CAROOT`). |
 | **Laptop only** | last resort | open `http://localhost:8000` on the Mac itself; `localhost` is treated as secure, the Mac's mic works. Keep `ECR_COOKIE_SECURE=false`. The results screen projects fine. |
 
@@ -168,7 +177,8 @@ All schools, children and results are **synthetic demo data** (banner shown in t
 
 ## 5. The assessment flow (teacher phone)
 
-Class → child → language → passage (suggested by protocol: last result or class) → consent tick →
+Class → child → language → passage (level suggested by protocol: last result or class; filter the
+level's passages by difficulty **Low / Medium / High**) → consent tick →
 **reading screen** (large Telugu type, timer ring, live level meter, 60 s auto-stop; file-upload fallback) →
 progress (listening → matching → scoring) → **result** (level badge, WCPM / accuracy, word-by-word with
 "expected vs heard" + snippet replay, possible patterns, "Tomorrow, in class" activity, try one level
@@ -271,7 +281,7 @@ latency. Tune `content/levels.yaml → scoring` against it. Latency only:
 | `content/variants_te.yaml` | orthographic equivalences (anusvara ~ homorganic nasal, …) |
 | `content/passage_validation.yaml` | level-fit rules used by the validator |
 | `content/speech.yaml` | speech providers and profiles (§6) |
-| `content/passages/te.yaml`, `en.yaml` | **seed passages — DRAFT, native review pending** |
+| `content/passages/te.yaml`, `en.yaml` | **seed passages — DRAFT, native review pending**; each has a `difficulty` (low / medium / high) within its level, and every level has one of each |
 
 Edit, then re-seed (`cd backend && uv run python ../scripts/seed_demo.py --reset`) or add passages in the
 app (Passages → Add); every passage is validated and its tokenisation frozen on save. Thresholds carry a
@@ -372,7 +382,7 @@ Overrides: `E2E_PIN` (if you changed `ECR_DEMO_PIN`), `E2E_FAKE_MIC=<path to wav
 
 ---
 
-## 11. Demo Day run-book (T-Hub, 1 Dec) — Mac mini at home, Cloudflare quick tunnel
+## 11. Demo Day run-book (T-Hub) — Mac mini at home, Cloudflare quick tunnel
 
 Full checklist with status: [`DEMO_DAY_PLAN.md`](DEMO_DAY_PLAN.md).
 
@@ -381,14 +391,15 @@ Full checklist with status: [`DEMO_DAY_PLAN.md`](DEMO_DAY_PLAN.md).
    on the fixture clips (target ≤ 10 s). Energy settings: prevent sleep, restart after power failure.
    Charge the phone, copy fallback WAVs to the phone.
 2. 30 min before (remote): from `backend/` start
-   `caffeinate -dis uv run uvicorn app.main:app --host 127.0.0.1 --port 8000` (with `ECR_HF_OFFLINE=true`),
-   then in a second terminal `cloudflared tunnel --url http://localhost:8000` and leave it running.
-   Send the printed URL to the phone, Me → **Warm up models**, open the URL on the phone over
+   `uv run python ../scripts/demo.py` (with `ECR_HF_OFFLINE=true` in `.env`) and leave it running. One
+   command starts uvicorn (kept awake with `caffeinate`, log in `backend/data/uvicorn.log`) and the
+   Cloudflare quick tunnel, restarts either if it drops, and stops both on Ctrl-C.
+   Scan the QR code it prints with the phone camera (or send the printed URL), Me → **Warm up models**, open the URL on the phone over
    mobile data, record one test reading end-to-end.
 3. Script: volunteer reads the Class-3 Telugu story → results (word marks, replay) → practice sheet
    PDF; then the English paragraph; then DEO drill-down District → Mandal → School → Class.
 4. If the mic fails: **Upload a recording instead** with a fallback WAV. If a model is slow: restart with
-   `ECR_SPEECH_PROFILE=light`. If the tunnel drops: restart `cloudflared` and send the new URL. If the mini / home internet is unreachable: slides only (no local
+   `ECR_SPEECH_PROFILE=light`. If the tunnel drops, `demo.py` restarts it by itself: scan the new QR. If the mini / home internet is unreachable: slides only (no local
    fallback — the Intel laptop cannot run the models).
 
 ---

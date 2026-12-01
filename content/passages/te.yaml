@@ -1,6 +1,9 @@
 # Seed Telugu passages across the ladder.
 # STATUS: DRAFT – every item must be reviewed by a native Telugu teacher before Demo Day.
 # Replace or add passages here (or via the in-app Add Passage form) and re-run scripts/seed_demo.py.
+# difficulty (low | medium | high) ranks passages *within* a level by the validator metrics
+# (conjunct_ratio, avg_aksharas_per_word, length). Every level has at least one of each.
+# Passages marked "NEW (Dec 2026)" were AI-drafted for the difficulty filter: review them first.
 version: "2026.11.1"
 lang: te
 source: "DRAFT – native review pending"
@@ -12,6 +15,7 @@ passages:
     title: "అచ్చులు – 1"
     topic: letters
     grade_hint: 1
+    difficulty: low
     items: [అ, ఆ, ఇ, ఈ, ఉ, ఊ, ఎ, ఏ, ఒ, ఓ]
   - slug: te-letter-hallulu-1
     level: letter
@@ -19,6 +23,7 @@ passages:
     title: "హల్లులు – 1"
     topic: letters
     grade_hint: 1
+    difficulty: medium
     items: [క, గ, చ, జ, ట, డ, త, న, ప, మ, ర, ల]
   - slug: te-letter-guninta-ka
     level: letter
@@ -26,6 +31,7 @@ passages:
     title: "క గుణింతం"
     topic: letters
     grade_hint: 1
+    difficulty: high
     items: [క, కా, కి, కీ, కు, కూ, కె, కే, కొ, కో]
 
   # ---------------- Word level (word_list) ----------------
@@ -35,6 +41,7 @@ passages:
     title: "సులువైన పదాలు – 1"
     topic: everyday
     grade_hint: 1
+    difficulty: low
     items: [కాకి, పులి, నది, బడి, పాము, తల, కలం, చిలుక, గుడి, పడవ]
   - slug: te-word-vattulu-1
     level: word
@@ -42,7 +49,17 @@ passages:
     title: "వత్తు పదాలు – 1"
     topic: family
     grade_hint: 2
+    difficulty: high
     items: [అమ్మ, తాత, ఇల్లు, పిల్లి, కుక్క, చెట్టు, పువ్వు, గుర్రం, అన్నం, పక్షి]
+  # NEW (Dec 2026): long vowels and 3-4 akshara words, no conjuncts.
+  - slug: te-word-dheergam-1
+    level: word
+    mode: word_list
+    title: "దీర్ఘాల పదాలు – 1"
+    topic: everyday
+    grade_hint: 1
+    difficulty: medium
+    items: [కోతి, చీమ, మేక, తోట, గోడ, బాతు, దీపం, పూలు, ఏనుగు, గాలిపటం]
 
   # ---------------- Sentence level (oral_reading) ----------------
   - slug: te-sentence-badi-1
@@ -51,6 +68,7 @@ passages:
     title: "బడి"
     topic: school
     grade_hint: 1
+    difficulty: low
     text: >-
       రాము బడికి వెళ్ళాడు. సీత పాట పాడింది. కాకి చెట్టు మీద ఉంది. పిల్లి పాలు తాగింది.
   - slug: te-sentence-illu-1
@@ -59,8 +77,20 @@ passages:
     title: "మా ఇల్లు"
     topic: home
     grade_hint: 1
+    difficulty: medium
     text: >-
       ఇది నా ఇల్లు. మా ఇంటి ముందు తోట ఉంది. తోటలో పూలు పూశాయి. నేను రోజూ మొక్కలకు నీళ్ళు పోస్తాను.
+  # NEW (Dec 2026): longer words and more vattulu.
+  - slug: te-sentence-akka-1
+    level: sentence
+    mode: oral_reading
+    title: "అక్క వచ్చింది"
+    topic: family
+    grade_hint: 2
+    difficulty: high
+    text: >-
+      మా అక్క పట్నంలో చదువుతోంది. ఆదివారం ఆమె ఇంటికి వచ్చింది. అమ్మ పాయసం వండింది.
+      మేమందరం కలిసి భోజనం చేశాము. సాయంత్రం అక్క మళ్ళీ బస్సులో వెళ్ళిపోయింది.
 
   # ---------------- Paragraph level (oral_reading, Class 1-2) ----------------
   - slug: te-paragraph-uru-1
@@ -69,6 +99,7 @@ passages:
     title: "మా ఊరు"
     topic: village
     grade_hint: 2
+    difficulty: low
     text: >-
       మా ఊరి పేరు రామాపురం. మా ఊరిలో ఒక పెద్ద చెరువు ఉంది. చెరువు నిండా తామర పూలు ఉంటాయి.
       ఉదయం పక్షులు చెరువు దగ్గరకు వస్తాయి. పిల్లలు చెరువు గట్టు మీద ఆడుకుంటారు.
@@ -80,18 +111,48 @@ passages:
     title: "రవి కుక్క"
     topic: pets
     grade_hint: 2
+    difficulty: medium
     text: >-
       రవికి ఒక కుక్క ఉంది. దాని పేరు టామీ. టామీ తెల్లగా ఉంటుంది. రవి బడి నుండి రాగానే టామీ తోక ఊపుతుంది.
       ఇద్దరూ కలిసి తోటలో ఆడుకుంటారు. రవి టామీకి రోజూ అన్నం పెడతాడు. రాత్రి టామీ ఇంటికి కాపలా కాస్తుంది.
       రవికి టామీ అంటే చాలా ప్రేమ. టామీ కూడా రవిని చాలా ప్రేమిస్తుంది.
+  # NEW (Dec 2026): longer words, more conjuncts.
+  - slug: te-paragraph-potee-1
+    level: paragraph
+    mode: oral_reading
+    title: "పరుగు పందెం"
+    topic: school
+    grade_hint: 2
+    difficulty: high
+    text: >-
+      మా బడిలో ప్రతి సంవత్సరం ఆటల పోటీలు జరుగుతాయి. ఈ సంవత్సరం నేను పరుగు పందెంలో పాల్గొన్నాను.
+      ఉదయాన్నే మైదానానికి వెళ్ళి సాధన చేశాను. పోటీ రోజున చాలా మంది పిల్లలు వచ్చారు.
+      ఉపాధ్యాయులు జెండా ఊపగానే అందరూ పరుగెత్తారు. నేను గట్టిగా ఊపిరి పీల్చుకుని ముందుకు దూసుకెళ్ళాను.
+      చివరికి నాకు రెండవ బహుమతి వచ్చింది. మా అమ్మానాన్నలు ఎంతో సంతోషించారు.
+      ప్రయత్నిస్తే తప్పకుండా విజయం వస్తుంది.
 
   # ---------------- Story level (oral_reading, Class 2-3) ----------------
+  # NEW (Dec 2026): short sentences and simple words.
+  - slug: te-story-cheema-1
+    level: story
+    mode: oral_reading
+    title: "చీమ – మిడత"
+    topic: fable
+    grade_hint: 2
+    difficulty: low
+    text: >-
+      ఒక చీమ ఉండేది. అది చాలా చిన్నది. అది రోజూ పని చేసేది. వాన కాలం కోసం గింజలు దాచేది.
+      ఒక మిడత ఉండేది. అది రోజూ పాటలు పాడేది. అది పని చేసేది కాదు. చీమను చూసి నవ్వేది.
+      వాన కాలం వచ్చింది. బయట వాన పడింది. మిడత చలికి వణికింది. మిడతకు తినడానికి ఏమీ లేదు.
+      అది చీమ దగ్గరకు వచ్చింది. చీమ దానికి కొన్ని గింజలు ఇచ్చింది. మిడత సిగ్గు పడింది. చీమ చాలా మంచిది.
+      ఇక నుండి నేను కూడా పని చేస్తాను అని చెప్పింది. రోజూ కొంచెం పని చేస్తే మనకు కష్టం ఉండదు.
   - slug: te-story-kaki-1
     level: story
     mode: oral_reading
     title: "దాహం వేసిన కాకి"
     topic: fable
     grade_hint: 3
+    difficulty: medium
     text: >-
       ఒక వేసవి రోజున ఒక కాకికి చాలా దాహం వేసింది. అది నీళ్ళ కోసం ఊరంతా వెతికింది. చెరువులు ఎండిపోయాయి.
       ఎండ తీవ్రంగా ఉంది. బావుల్లో నీళ్ళు లేవు. కాకి అలసిపోయింది. చివరికి ఒక తోటలో దానికి ఒక కుండ కనిపించింది.
@@ -105,6 +166,7 @@ passages:
     title: "కుందేలు – తాబేలు"
     topic: fable
     grade_hint: 3
+    difficulty: medium
     text: >-
       అడవిలో ఒక కుందేలు ఉండేది. అది చాలా వేగంగా పరుగెత్తేది. దానికి తన వేగం మీద గర్వం ఎక్కువ.
       ఒక రోజు అది తాబేలును చూసి నవ్వింది. నువ్వు చాలా నెమ్మదిగా నడుస్తావు అని ఎగతాళి చేసింది.
@@ -113,3 +175,19 @@ passages:
       దారిలో కుందేలు ఒక చెట్టు కింద ఆగింది. తాబేలు చాలా వెనుక ఉంది అని అనుకుంది. అది కాసేపు నిద్రపోయింది.
       తాబేలు ఆగకుండా నడుస్తూనే ఉంది. చివరికి తాబేలు గమ్యం చేరింది.
       కుందేలు మేల్కొని చూసేసరికి పందెం అయిపోయింది. నెమ్మదిగా అయినా ఆగకుండా చేస్తే గెలుపు మనదే.
+  # NEW (Dec 2026): longer words, more conjuncts, a moral at the end.
+  - slug: te-story-mopu-1
+    level: story
+    mode: oral_reading
+    title: "కట్టెల మోపు"
+    topic: fable
+    grade_hint: 3
+    difficulty: high
+    text: >-
+      ఒక గ్రామంలో రామయ్య అనే రైతు ఉండేవాడు. అతనికి ముగ్గురు కొడుకులు ఉన్నారు.
+      వాళ్ళు ఎప్పుడూ ఒకరితో ఒకరు గొడవ పడుతూ ఉండేవారు. రామయ్యకు ఇది చాలా బాధ కలిగించింది.
+      ఒక రోజు అతను కొడుకులను పిలిచి ఒక కట్టెల మోపు ఇచ్చాడు. దీన్ని విరగ్గొట్టండి అని చెప్పాడు.
+      ముగ్గురూ ఎంత ప్రయత్నించినా మోపు విరగలేదు. తరువాత రామయ్య మోపును విప్పి ఒక్కొక్క కట్టెను ఇచ్చాడు.
+      ఈసారి వాళ్ళు సులభంగా విరగ్గొట్టారు. అప్పుడు రామయ్య చిరునవ్వుతో ఇలా అన్నాడు.
+      మీరు కలిసి ఉంటే ఎవ్వరూ మిమ్మల్ని ఓడించలేరు. విడిపోతే ఈ కట్టెల లాగే సులభంగా విరిగిపోతారు.
+      కొడుకులు తమ తప్పు తెలుసుకున్నారు. ఆ రోజు నుండి వాళ్ళు ఐకమత్యంగా జీవించారు. ఐకమత్యమే మహాబలం.

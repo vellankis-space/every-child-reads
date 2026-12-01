@@ -13,6 +13,9 @@ def test_ladder_and_modes(content):
 def test_every_label_is_bilingual(content):
     for lvl in content.levels.levels.values():
         assert lvl.label.te and lvl.label.en
+    assert set(content.levels.difficulties) == {"low", "medium", "high"}
+    for d in content.levels.difficulties.values():
+        assert d.label.te and d.label.en
     for g in content.tarl.groups.values():
         assert g.label.te and g.label.en
         for act in g.activities.values():
@@ -31,6 +34,18 @@ def test_all_seed_passages_pass_validator(content):
                 failures.append((sp.slug, fz.validation.violations, fz.validation.metrics))
             assert fz.mode == content.levels.mode_for(sp.level)
     assert not failures, failures
+
+
+def test_every_level_has_each_difficulty(content):
+    """The assess picker filters by difficulty inside a level; no level may come up empty."""
+    missing = []
+    for lang in ("te", "en"):
+        have = {(sp.level, sp.difficulty) for sp in content.seed_passages(lang).passages}
+        for level in content.levels.ladder:
+            if level == "beginner":
+                continue
+            missing += [(lang, level, d) for d in ("low", "medium", "high") if (level, d) not in have]
+    assert not missing, missing
 
 
 def test_validator_rejects_off_level(content):

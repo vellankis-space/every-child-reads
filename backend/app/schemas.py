@@ -18,6 +18,7 @@ class PassageIn(BaseModel):
     items: list[str] = Field(default_factory=list)
     topic: str = ""
     grade_hint: int | None = None
+    difficulty: str = Field(default="medium", pattern="^(low|medium|high)$")
     status: str = "custom"
     force: bool = False  # save even when the validator reports violations
 

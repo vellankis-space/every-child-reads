@@ -4,6 +4,9 @@ export type Lang = "te" | "en"
 export type Bilingual = { te: string; en: string }
 export type Level = "beginner" | "letter" | "word" | "sentence" | "paragraph" | "story"
 export type Mode = "item_check" | "word_list" | "oral_reading"
+/** Difficulty of a passage within its level (passage choice only; scoring stays per level). */
+export type Difficulty = "low" | "medium" | "high"
+export const DIFFICULTIES: Difficulty[] = ["low", "medium", "high"]
 export type Mark = "read" | "substituted" | "mispronounced" | "skipped" | "not_reached" | "uncertain"
 export type AssessmentStatus =
   | "draft"
@@ -39,6 +42,7 @@ export interface ContentMeta {
   levels: Record<Level, LevelMeta>
   pass_criteria: Record<Lang, Record<string, { accuracy_min: number; wcpm_min: number | null }>>
   grade_expectations: Record<string, Level>
+  difficulties: Record<Difficulty, { order: number; label: Bilingual }>
   protocol: {
     recording: { max_seconds: number; item_check_max_seconds: number; countdown_warning_at: number }
     max_readings_per_session: number
@@ -97,6 +101,7 @@ export interface Passage {
   slug: string
   lang: Lang
   level: Level
+  difficulty: Difficulty
   mode: Mode
   title: string
   text: string

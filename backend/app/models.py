@@ -197,6 +197,8 @@ class Passage(Base):
     slug: Mapped[str] = mapped_column(String(80), unique=True)
     lang: Mapped[str] = mapped_column(String(2))
     level: Mapped[str] = mapped_column(String(16))
+    # low | medium | high within the level (content/levels.yaml `difficulties`)
+    difficulty: Mapped[str] = mapped_column(String(8), default="medium", server_default="medium")
     mode: Mapped[str] = mapped_column(String(16))
     title: Mapped[str] = mapped_column(String(160))
     text: Mapped[str] = mapped_column(Text)

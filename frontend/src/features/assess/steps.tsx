@@ -8,11 +8,12 @@ import { OrderBadge } from "@/components/ReadingItems"
 import { Button } from "@/components/ui/button"
 
 import { usePassages } from "@/api/hooks"
+import { DifficultyBadge, DifficultyBars, useDifficultyLabel } from "@/components/DifficultyBadge"
 import { LevelBadge } from "@/components/LevelBadge"
 import { Loading } from "@/components/States"
 import { Checkbox } from "@/components/ui/checkbox"
 import { useBi } from "@/lib/i18n-helpers"
-import type { ContentMeta, Lang, Level, Passage, Suggestion, WordResult } from "@/lib/types"
+import { DIFFICULTIES, type ContentMeta, type Difficulty, type Lang, type Level, type Passage, type Suggestion, type WordResult } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 export function StepHeader({ n, total, title }: { n: number; total: number; title: string }) {
@@ -61,6 +62,8 @@ export function PassageStep({
   suggestion,
   level,
   onLevel,
+  difficulty,
+  onDifficulty,
   passageId,
   onPassage,
 }: {
@@ -69,13 +72,22 @@ export function PassageStep({
   suggestion: Suggestion | undefined
   level: Level
   onLevel: (l: Level) => void
+  /** "all" shows every passage at the level. */
+  difficulty: Difficulty | "all"
+  onDifficulty: (d: Difficulty | "all") => void
   passageId: number | null
   onPassage: (p: Passage) => void
 }) {
   const { t } = useTranslation()
   const bi = useBi()
-  const list = usePassages({ lang, level })
+  const difficultyLabel = useDifficultyLabel()
+  const list = usePassages({ lang, level, difficulty: difficulty === "all" ? undefined : difficulty })
   const levels = meta.ladder.filter((l) => l !== "beginner")
+  const chip = (active: boolean) =>
+    cn(
+      "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border-2 bg-card px-2 text-sm font-semibold whitespace-nowrap transition",
+      active ? "border-foreground text-foreground" : "border-border text-muted-foreground hover:border-saffron/50",
+    )
   return (
     <div className="space-y-4">
       {suggestion ? (
@@ -98,7 +110,24 @@ export function PassageStep({
           </button>
         ))}
       </div>
+      <div className="space-y-2">
+        <p className="text-sm leading-relaxed font-semibold text-muted-foreground">{t("assess.difficulty")}</p>
+        <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label={t("assess.difficulty")}>
+          <button type="button" role="radio" aria-checked={difficulty === "all"} onClick={() => onDifficulty("all")} className={chip(difficulty === "all")}>
+            {t("assess.anyDifficulty")}
+          </button>
+          {DIFFICULTIES.map((d) => (
+            <button key={d} type="button" role="radio" aria-checked={difficulty === d} onClick={() => onDifficulty(d)} className={chip(difficulty === d)} data-difficulty={d}>
+              <DifficultyBars difficulty={d} />
+              {difficultyLabel(d)}
+            </button>
+          ))}
+        </div>
+      </div>
       {list.isLoading ? <Loading /> : null}
+      {list.data && list.data.length === 0 ? (
+        <p className="rounded-2xl border border-dashed p-4 text-sm text-muted-foreground">{t("assess.noPassageAtDifficulty")}</p>
+      ) : null}
       <ul className="space-y-2">
         {list.data?.map((p) => (
           <li key={p.id}>
@@ -115,7 +144,10 @@ export function PassageStep({
                 <span className="font-heading text-lg font-bold" lang={lang}>
                   {p.title}
                 </span>
-                <span className="text-xs text-muted-foreground">{t("passages.wordCount", { count: p.word_count })}</span>
+                <span className="flex shrink-0 items-center gap-2">
+                  <DifficultyBadge difficulty={p.difficulty} />
+                  <span className="text-xs text-muted-foreground">{t("passages.wordCount", { count: p.word_count })}</span>
+                </span>
               </div>
               <p className="mt-1 line-clamp-2 text-sm text-muted-foreground" lang={lang}>
                 {p.mode === "oral_reading" ? p.text : p.items.join(" · ")}

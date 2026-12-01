@@ -5,10 +5,11 @@ from __future__ import annotations
 import re
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 
 from ..audit import audit
 from ..content import get_content
+from ..content.loader import DIFFICULTIES
 from ..content.passages import freeze_passage
 from ..deps import DbDep, UserDep, require_roles
 from ..models import Assessment, Passage, PassageStatus
@@ -52,6 +53,10 @@ def content_meta(_: UserDep) -> dict:
             lang: {lvl: crit.model_dump() for lvl, crit in d.items()} for lang, d in c.levels.pass_criteria.items()
         },
         "grade_expectations": c.levels.grade_expectations,
+        "difficulties": {
+            k: {"order": d.order, "label": d.label.model_dump()}
+            for k, d in sorted(c.levels.difficulties.items(), key=lambda kv: kv[1].order)
+        },
         "protocol": c.protocol.model_dump(),
         "groups": {k: g.label.model_dump() for k, g in c.tarl.groups.items()},
         "patterns": {
@@ -69,15 +74,20 @@ def list_passages(
     _: UserDep,
     lang: str | None = Query(default=None),
     level: str | None = Query(default=None),
+    difficulty: str | None = Query(default=None, pattern="^(low|medium|high)$"),
     mode: str | None = Query(default=None),
     status_: str | None = Query(default=None, alias="status"),
     include_archived: bool = False,
 ) -> list[dict]:
-    stmt = select(Passage).order_by(Passage.lang, Passage.level, Passage.id)
+    rank = {d: i for i, d in enumerate(DIFFICULTIES)}
+    difficulty_order = case(rank, value=Passage.difficulty, else_=len(rank))
+    stmt = select(Passage).order_by(Passage.lang, Passage.level, difficulty_order, Passage.id)
     if lang:
         stmt = stmt.where(Passage.lang == lang)
     if level:
         stmt = stmt.where(Passage.level == level)
+    if difficulty:
+        stmt = stmt.where(Passage.difficulty == difficulty)
     if mode:
         stmt = stmt.where(Passage.mode == mode)
     if status_:
@@ -144,6 +154,7 @@ def create_passage(body: PassageIn, db: DbDep, user: UserDep) -> dict:
         source=f"added by {user.name_en}",
         topic=body.topic,
         grade_hint=body.grade_hint,
+        difficulty=body.difficulty,
         rules_version=content.rules_version,
         created_by=user.id,
     )
@@ -174,7 +185,7 @@ def update_passage(passage_id: int, body: PassageIn, db: DbDep, user: UserDep) -
         )
     p.lang, p.level, p.mode = body.lang, body.level, body.mode
     p.title = body.title.strip()
-    p.topic, p.grade_hint = body.topic, body.grade_hint
+    p.topic, p.grade_hint, p.difficulty = body.topic, body.grade_hint, body.difficulty
     if body.status in {s.value for s in PassageStatus}:
         p.status = body.status
     if text_changed:

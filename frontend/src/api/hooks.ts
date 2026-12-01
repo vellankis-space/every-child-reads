@@ -7,6 +7,7 @@ import type {
   ContentMeta,
   Cycle,
   DashboardSummary,
+  Difficulty,
   Lang,
   OrgTree,
   Passage,
@@ -81,7 +82,7 @@ export function useStudent(studentId: number | null) {
   })
 }
 
-export function usePassages(params: { lang?: Lang; level?: string; status?: string; include_archived?: boolean }) {
+export function usePassages(params: { lang?: Lang; level?: string; difficulty?: Difficulty; status?: string; include_archived?: boolean }) {
   const p = Object.fromEntries(Object.entries(params).map(([k, v]) => [k, v === undefined ? undefined : String(v)]))
   return useQuery({ queryKey: keys.passages(p), queryFn: () => api.get<Passage[]>(`/api/passages${qs(params)}`) })
 }

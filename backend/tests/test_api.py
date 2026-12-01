@@ -46,8 +46,16 @@ def test_content_meta_and_passages(client, seeded):
     login(client, seeded["teacher"].id)
     meta = client.get("/api/content/meta").json()
     assert meta["ladder"][-1] == "story"
+    assert list(meta["difficulties"]) == ["low", "medium", "high"]
     ps = client.get("/api/passages", params={"lang": "te", "level": "story"}).json()
-    assert len(ps) == 2 and ps[0]["word_count"] >= 70
+    assert len(ps) >= 3 and all(p["word_count"] >= 70 for p in ps)
+    # ordered easiest first within the level
+    order = {"low": 0, "medium": 1, "high": 2}
+    assert [order[p["difficulty"]] for p in ps] == sorted(order[p["difficulty"]] for p in ps)
+    for d in ("low", "medium", "high"):
+        got = client.get("/api/passages", params={"lang": "te", "level": "story", "difficulty": d}).json()
+        assert got and {p["difficulty"] for p in got} == {d}
+    assert client.get("/api/passages", params={"difficulty": "extreme"}).status_code == 422
 
 
 def test_add_passage_validates(client, seeded):
@@ -67,6 +75,10 @@ def test_add_passage_validates(client, seeded):
         },
     )
     assert ok.status_code == 200 and ok.json()["word_count"] == 8
+    assert ok.json()["difficulty"] == "medium"  # default when not given
+    body = {**ok.json(), "title": "CVC 3", "difficulty": "high"}
+    edited = client.put(f"/api/passages/{ok.json()['id']}", json=body)
+    assert edited.status_code == 200 and edited.json()["difficulty"] == "high"
 
 
 def test_full_assessment_flow(client, seeded):

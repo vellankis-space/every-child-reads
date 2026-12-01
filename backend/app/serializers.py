@@ -74,6 +74,7 @@ def passage_json(p: Passage, include_tokens: bool = False) -> dict:
         "slug": p.slug,
         "lang": p.lang,
         "level": p.level,
+        "difficulty": p.difficulty,
         "mode": p.mode,
         "title": p.title,
         "text": p.text,

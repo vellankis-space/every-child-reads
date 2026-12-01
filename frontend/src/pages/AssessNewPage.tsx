@@ -22,7 +22,7 @@ import {
 } from "@/features/assess/steps"
 import { api, ApiError } from "@/lib/api"
 import { useBi } from "@/lib/i18n-helpers"
-import type { Assessment, Lang, Level, Passage } from "@/lib/types"
+import type { Assessment, Difficulty, Lang, Level, Passage } from "@/lib/types"
 
 type Step = "language" | "passage" | "consent" | "reading"
 
@@ -42,6 +42,7 @@ export function AssessNewPage() {
   const [lang, setLang] = useState<Lang | null>(presetLang === "te" || presetLang === "en" ? presetLang : null)
   const [step, setStep] = useState<Step>(lang ? "passage" : "language")
   const [level, setLevel] = useState<Level | null>(null)
+  const [difficulty, setDifficulty] = useState<Difficulty | "all">("all")
   const [passage, setPassage] = useState<Passage | null>(null)
   const [consent, setConsent] = useState(false)
   const [research, setResearch] = useState(false)
@@ -201,6 +202,8 @@ export function AssessNewPage() {
             suggestion={suggest.data}
             level={level}
             onLevel={(l) => { setLevel(l); setPassage(null) }}
+            difficulty={difficulty}
+            onDifficulty={(d) => { setDifficulty(d); if (passage && d !== "all" && passage.difficulty !== d) setPassage(null) }}
             passageId={passage?.id ?? null}
             onPassage={setPassage}
           />

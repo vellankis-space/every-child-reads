@@ -12,10 +12,10 @@ How-to details live in `README.md`; this file is **what to do, in what order, an
 |---|---|
 | Scope | Challenge 06 only. Challenge 13 (billing) is out of this repo and out of the deck. |
 | Inference host | Mac mini (Apple M6, 32 GB), **stays at home**. Speech profile `default`. |
-| Public URL | Cloudflare **quick tunnel** → random `https://….trycloudflare.com` (no domain, no account). The URL changes only when `cloudflared` restarts; send it to the demo phone, no QR. |
-| Ops | Existing remote access to the mini; uvicorn and `cloudflared` each in a terminal, uvicorn under `caffeinate`. |
+| Public URL | Cloudflare **quick tunnel** → random `https://….trycloudflare.com` (no domain, no account). The URL changes only when `cloudflared` restarts. `scripts/tunnel.py` starts it and prints the URL as a QR code to scan with the demo phone. |
+| Ops | Existing remote access to the mini; `scripts/demo.py` runs uvicorn (under `caffeinate`) and `cloudflared` from one terminal. |
 | WhatsApp / Telugu voice note / comprehension | Deferred to the pilot; the deck says so. |
-| Code | Frozen: bug fixes and setup only, no new features. |
+| Code | Frozen: bug fixes and setup only, no new features. **Exception (Demo Day):** passage difficulty filter (Low / Medium / High within each level, 9 new seed passages) and the tunnel QR script. Needs `seed_demo.py --reset` on the mini. |
 | Backup video | None. **Accepted risk:** if home power or internet fails, the demo becomes slides only. |
 
 ## Why the Intel MacBook can't run the demo
@@ -53,10 +53,8 @@ Run every `uv` command from `backend/`.
 - [x] Models: `download_models.py --profile default` and `--profile light` (~5.5 GB in the HF cache
       plus `backend/models/onnx`)
 - [x] Seed, frontend build, `uv run pytest` (31/31)
-- [ ] Start the app (terminal 1):
-      `cd backend && caffeinate -dis uv run uvicorn app.main:app --host 127.0.0.1 --port 8000`
-- [ ] Start the tunnel (terminal 2): `cloudflared tunnel --url http://localhost:8000` and copy the
-      printed `https://….trycloudflare.com` URL. Use that URL everywhere, including on the Mac: with
+- [ ] Start the app and the tunnel with one command: `cd backend && uv run python ../scripts/demo.py`.
+      Scan the QR it prints (or copy the printed `https://….trycloudflare.com` URL). Ctrl-C stops both. Use that URL everywhere, including on the Mac: with
       Secure cookies, plain `http://localhost` login does not stick.
 - [ ] System Settings → Energy: prevent sleep; start up automatically after a power failure.
 - [ ] Log in as Admin, go to Me → **Warm up models**, and note the timings.
@@ -67,6 +65,10 @@ Run every `uv` command from `backend/`.
 - [x] `te-word-vattulu-1` failed the validator (conjunct share 0.50 > 0.45 in
       `content/passage_validation.yaml`). Fixed: `నాన్న` → `తాత` (share now 0.45, all 27 tests pass).
       The reviewer should confirm the swap is acceptable.
+- [ ] Review the new Telugu passages added for the difficulty filter (marked `NEW (Dec 2026)` in
+      `te.yaml`): `te-word-dheergam-1`, `te-sentence-akka-1`, `te-paragraph-potee-1`,
+      `te-story-cheema-1`, `te-story-mopu-1`, and the difficulty labels సులభం / మధ్యస్థం / కఠినం in
+      `content/levels.yaml`.
 - [ ] Skim the Telugu copy in `content/tarl_rules.yaml` and `content/patterns_te.yaml`.
 - [ ] Re-seed: `uv run python ../scripts/seed_demo.py --reset`. Commit and push the content changes.
 
