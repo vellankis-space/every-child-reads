@@ -12,12 +12,16 @@ After the URL appears, only cloudflared warnings and errors are shown so the QR 
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import shutil
 import signal
 import socket
 import subprocess
 import sys
+import time
+import urllib.parse
+import urllib.request
 
 import qrcode
 
@@ -25,28 +29,77 @@ URL_RE = re.compile(r"https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com")
 PROBLEM_RE = re.compile(r"\s(ERR|WRN)\s")
 
 
-def render_qr(url: str, out=sys.stdout) -> None:
-    """Compact QR (two modules per character row), dark on light so it scans on any terminal theme."""
-    qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_L, border=2)
+# Fixed xterm-256 cube colours: pure black / pure white whatever the terminal theme. (ANSI 30/107 are
+# theme colours, e.g. blue-grey "black" in macOS Terminal's Clear Dark.)
+_QR_DARK, _QR_LIGHT = 16, 231
+
+
+def qr_rows(url: str) -> list[str]:
+    """The QR as terminal rows, two modules per character row, dark on light.
+
+    Each cell's background is the top module and a lower half block `▄` in the foreground is the bottom
+    one (a plain space when both match). Terminals that draw block glyphs from the font (macOS
+    Terminal with SF Mono) leave part of the cell uncovered: in SF Mono the glyphs stop 15% short of
+    the top of the line. That strip always shows the top module's own colour, so no light seams cut
+    through dark modules (seams through the finder squares stop phone cameras locking on).
+    """
+    qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_L, border=4)  # 4 = spec quiet zone
     qr.add_data(url)
     qr.make(fit=True)
-    if not out.isatty():
-        qr.print_ascii(out=out, invert=True)
-        return
     m = qr.get_matrix()
     if len(m) % 2:
         m.append([False] * len(m[0]))
+    colour = {True: _QR_DARK, False: _QR_LIGHT}
+    rows = []
     for top, bottom in zip(m[0::2], m[1::2], strict=True):
-        row = "".join("█" if t and b else "▀" if t else "▄" if b else " " for t, b in zip(top, bottom, strict=True))
-        out.write(f"\x1b[30;107m{row}\x1b[0m\n")
+        cells = []
+        for t, b in zip(top, bottom, strict=True):
+            bg = f"\x1b[48;5;{colour[t]}m"
+            cells.append(f"{bg} " if t == b else f"{bg}\x1b[38;5;{colour[b]}m▄")
+        rows.append("".join(cells) + "\x1b[0m")
+    return rows
+
+
+def render_qr(url: str, out=sys.stdout) -> None:
+    """Print the QR for url. Colour cells on a terminal; plain text (light-on-dark) when redirected."""
+    if not out.isatty():
+        qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_L, border=4)
+        qr.add_data(url)
+        qr.print_ascii(out=out, invert=True)
+        return
+    out.write("\n".join(qr_rows(url)) + "\n")
     out.flush()
 
 
-def announce(url: str) -> None:
+def announce(url: str, live: bool = True) -> None:
     bar = "=" * 60
     print(f"\n{bar}\n  Every Child Reads is live at:\n\n  {url}\n\n  Scan with the phone camera:\n", flush=True)
     render_qr(url)
-    print(f"\n  {url}\n  (If the phone can't reach it yet, wait ~10 s and try again.)\n{bar}\n", flush=True)
+    hint = "" if live else "\n  (Not visible in public DNS yet. If the phone can't open it, wait a minute and rescan.)"
+    print(f"\n  {url}{hint}\n{bar}\n", flush=True)
+
+
+def wait_until_public(url: str, timeout: float = 45) -> bool:
+    """Wait until the quick-tunnel hostname resolves in public DNS (True), or give up after timeout.
+
+    cloudflared prints the URL about 5 s before its DNS record exists, and trycloudflare.com has no
+    wildcard: a phone that scans too early gets NXDOMAIN, which its resolver may cache for 60 s.
+    Asks Cloudflare's own resolver over HTTPS (it serves this zone and does not cache the miss); the
+    Mac's system resolver would cache the miss itself.
+    """
+    host = urllib.parse.urlsplit(url).hostname or ""
+    query = "https://1.1.1.1/dns-query?" + urllib.parse.urlencode({"name": host, "type": "A"})
+    req = urllib.request.Request(query, headers={"accept": "application/dns-json"})
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            with urllib.request.urlopen(req, timeout=5) as r:
+                if json.load(r).get("Answer"):
+                    return True
+        except (OSError, ValueError):
+            pass
+        time.sleep(1)
+    return False
 
 
 def ignore_stop_signals() -> None:
@@ -102,7 +155,8 @@ def run_tunnel(port: int, verbose: bool) -> int:
             m = URL_RE.search(line)
             if m and m.group(0) != url:
                 url = m.group(0)
-                announce(url)
+                print(f"Tunnel URL {url}: waiting for it to appear in DNS before showing the QR …", flush=True)
+                announce(url, live=wait_until_public(url))
             if url and not connected and "Registered tunnel connection" in line:
                 connected = True
                 print(f"Tunnel connected. {url}", flush=True)
