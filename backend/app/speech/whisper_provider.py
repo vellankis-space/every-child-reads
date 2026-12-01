@@ -14,6 +14,19 @@ log = logging.getLogger(__name__)
 LANG_NAMES = {"en": "english", "te": "telugu"}
 
 
+# Guard against Whisper looping on noise or humming ("Do Do Do ..." x 444, QA #1): fall back to
+# higher temperatures when a window's output is too repetitive or unlikely, and don't condition
+# each window on the previous one's (possibly hallucinated) text. The pipeline also drops a
+# looping transcript and scores with the aligner alone (pipeline._degenerate).
+ANTI_HALLUCINATION = {
+    "temperature": (0.0, 0.2, 0.4, 0.6),
+    "compression_ratio_threshold": 1.35,
+    "logprob_threshold": -1.0,
+    "no_speech_threshold": 0.6,
+    "condition_on_prev_tokens": False,
+}
+
+
 class WhisperTranscriber:
     kind = "whisper"
 
@@ -57,12 +70,20 @@ class WhisperTranscriber:
             from .audio import resample
 
             audio = resample(audio, sr, SAMPLE_RATE)
-        out = self._pipe(
-            {"raw": np.ascontiguousarray(audio, dtype=np.float32), "sampling_rate": SAMPLE_RATE},
-            return_timestamps="word",
-            chunk_length_s=self.chunk_seconds,
-            generate_kwargs={"language": LANG_NAMES.get(lang, "english"), "task": "transcribe"},
-        )
+        base = {"language": LANG_NAMES.get(lang, "english"), "task": "transcribe"}
+        payload = {"raw": np.ascontiguousarray(audio, dtype=np.float32), "sampling_rate": SAMPLE_RATE}
+        try:
+            out = self._pipe(
+                dict(payload),
+                return_timestamps="word",
+                chunk_length_s=self.chunk_seconds,
+                generate_kwargs={**base, **ANTI_HALLUCINATION},
+            )
+        except Exception as exc:  # some transformers versions reject fallback options when chunking
+            log.warning("Whisper anti-hallucination options rejected (%s); decoding without them", exc)
+            out = self._pipe(
+                dict(payload), return_timestamps="word", chunk_length_s=self.chunk_seconds, generate_kwargs=base
+            )
         words: list[TranscriptWord] = []
         for ch in out.get("chunks", []) or []:
             text = (ch.get("text") or "").strip()

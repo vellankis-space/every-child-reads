@@ -130,3 +130,16 @@ def test_snippet_never_reaches_into_a_neighbouring_word():
     assert snippet_bounds(timed, 2, 10.0) == (2.44, 3.02)
     assert snippet_bounds(timed, 3, 10.0) is None
     assert snippet_bounds(timed, 0, 10.0)[0] == 0.94
+
+
+def test_item_check_skips_count_and_few_answers_do_not_pass(content):
+    """Letter-check loophole: '-' (skipped) used to become not_reached, so 2/10 answered = 100%."""
+    passage = next(p for p in content.seed_passages("te").passages if p.level == "letter")
+    fz = freeze_passage(content, lang="te", level="letter", mode="item_check", items=passage.items)
+    out = score_item_check(fz.tokens, ["correct"] * 2 + ["skipped"] * 8, lang="te", level="letter", content=content)
+    assert [w.mark for w in out.words[2:]] == ["skipped"] * 8
+    assert out.outcome.accuracy == 0.2 and not out.outcome.passed
+    out = score_item_check(fz.tokens, ["correct"] * 2 + ["unmarked"] * 8, lang="te", level="letter", content=content)
+    assert out.outcome.accuracy == 1.0 and out.outcome.coverage == 0.2 and not out.outcome.passed
+    out = score_item_check(fz.tokens, ["correct"] * 9 + ["unmarked"], lang="te", level="letter", content=content)
+    assert out.outcome.passed

@@ -30,7 +30,7 @@ from ..text.tokenize import Token
 from .merge import ScoredWord, merge_marks
 from .metrics import ATTEMPTED, Outcome, compute_outcome
 from .prefix import PrefixAlignment, align_hypothesis
-from .verify import aligner_only_evidence, collect_evidence
+from .verify import aligner_only_evidence, collect_evidence, hyp_timings
 
 log = logging.getLogger(__name__)
 
@@ -143,47 +143,53 @@ def score_reading(
                 quality["hyp_excerpt"] = transcript_text[:200]
                 provenance["asr_degraded"] = True
             else:
-                prefix = align_hypothesis(
-                    norms,
-                    hyp_words,
-                    lang,
-                    variants=variants,
-                    match_threshold=th.sim_mispronounced_min,
-                    tail_tolerance=th.prefix_tail_tolerance,
-                    read_threshold=th.sim_read_min,
-                    tail_pause_s=th.tail_pause_s,
-                )
                 asr_available = True
-                quality["hyp_matched"] = len(prefix.pairs)
         except Exception as exc:  # degrade to aligner-only
             log.exception("ASR failed, continuing aligner-only: %s", exc)
             quality["asr_error"] = str(exc)[:200]
             provenance["asr_degraded"] = True
     timer.lap("asr")
 
-    if asr_available and prefix is not None and prefix.last_matched is None:
-        quality["hyp_excerpt"] = transcript_text[:200]
-        quality["voiced_ratio"] = voiced_ratio(clip)
-        return _rerecord(_unrecognised_reason(transcript_text, quality["voiced_ratio"]), [], quality, timer, provenance)
-
     # ---- 2. One acoustic pass -----------------------------------------------------------
     if progress:
         progress("aligning")
     em: Emissions | None = None
-    align_error: str | None = None
     try:
         with inference_lock:
             em = registry.aligner(lang).analyse(clip.samples, clip.sr)
     except Exception as exc:
         log.exception("acoustic pass failed: %s", exc)
-        align_error = str(exc)[:200]
-        quality["align_error"] = align_error
+        quality["align_error"] = str(exc)[:200]
         if not asr_available:
             return _rerecord("alignment_failed", [], quality, timer, provenance)
 
+    # ---- 3. Tracking: what did the child say, against the passage ------------------------
+    ht: list = []
+    if asr_available:
+        # Re-time every heard word against the audio first (ASR word times are rough, and
+        # some recognisers return none), so pauses and clips are real.
+        ht = hyp_timings(hyp_words, em, lang, variants)
+        hyp_words = [TranscriptWord(w.text, t[0], t[1], w.conf) for w, t in zip(hyp_words, ht, strict=True)]
+        prefix = align_hypothesis(
+            norms,
+            hyp_words,
+            lang,
+            variants=variants,
+            match_threshold=th.sim_mispronounced_min,
+            tail_tolerance=th.prefix_tail_tolerance,
+            read_threshold=th.sim_read_min,
+            tail_pause_s=th.tail_pause_s,
+        )
+        quality["hyp_matched"] = len(prefix.pairs)
+        if prefix.last_matched is None:
+            quality["hyp_excerpt"] = transcript_text[:200]
+            quality["voiced_ratio"] = voiced_ratio(clip)
+            reason = _unrecognised_reason(transcript_text, quality["voiced_ratio"])
+            return _rerecord(reason, [], quality, timer, provenance)
+
     # ---- 3. Evidence per reference word -------------------------------------------------
     if asr_available and prefix is not None:
-        evidence, ht = collect_evidence(clip, norms, hyp_words, prefix, em, lang=lang, variants=variants, th=th)
+        evidence = collect_evidence(clip, norms, hyp_words, prefix, em, ht, lang=lang, variants=variants, th=th)
         quality["transcript"] = transcript_text[:2000]
         quality["hyp"] = [
             [w.text, None if t[0] is None else round(t[0], 3), None if t[1] is None else round(t[1], 3)]
@@ -245,6 +251,14 @@ def _event_counts(words: list[ScoredWord]) -> dict[str, int]:
     return counts
 
 
+ITEM_MARKS = {
+    "correct": WordMark.read,
+    "incorrect": WordMark.mispronounced,
+    "skipped": WordMark.skipped,  # the child passed over it: counts as an error
+    "unmarked": WordMark.not_reached,  # never attempted (e.g. time ran out)
+}
+
+
 def score_item_check(
     tokens: list[Token],
     marks: list[str],
@@ -252,19 +266,36 @@ def score_item_check(
     lang: str,
     level: str,
     content: ContentStore,
+    ai: dict[int, ScoredWord] | None = None,
+    audio_duration: float = 0.0,
 ) -> ScoringOutput:
-    """Teacher-marked letter check. ``marks[i]`` in {"correct", "incorrect", "skipped"}."""
+    """Teacher-confirmed letter check. ``marks[i]`` in {correct, incorrect, skipped, unmarked}.
+
+    ``ai`` holds the model's suggestion per item when the child's reading was recorded; it is
+    kept next to the teacher's mark (``detail.ai_mark`` / ``ai_conf``) to measure agreement,
+    together with the item's clip timing."""
     words: list[ScoredWord] = []
+    agree = total = 0
     for t in tokens:
-        m = marks[t.index] if t.index < len(marks) else "skipped"
-        mark = {
-            "correct": WordMark.read,
-            "incorrect": WordMark.mispronounced,
-            "skipped": WordMark.not_reached,
-        }.get(m, WordMark.not_reached)
-        words.append(ScoredWord(t.index, t.surface, None, mark.value, None, None, None, {"teacher": m}))
+        m = marks[t.index] if t.index < len(marks) else "unmarked"
+        mark = ITEM_MARKS.get(m, WordMark.not_reached)
+        detail: dict = {"teacher": m}
+        start = end = None
+        sug = (ai or {}).get(t.index)
+        if sug is not None:
+            detail.update({"ai_mark": sug.mark, "ai_conf": sug.score, "heard": sug.heard})
+            start, end = sug.start, sug.end
+            if m != "unmarked":
+                total += 1
+                agree += int(sug.mark == mark.value)
+        words.append(ScoredWord(t.index, t.surface, None, mark.value, start, end, None, detail))
     outcome = compute_outcome(
-        words, lang=lang, level_attempted=level, mode="item_check", audio_duration=0.0, content=content
+        words, lang=lang, level_attempted=level, mode="item_check", audio_duration=audio_duration, content=content
     )
     prov = {"rules_version": content.rules_version, "mode": "item_check", "scored_by": "teacher"}
-    return ScoringOutput("done", words, outcome, {"teacher_marked": True}, {"total": 0.0}, "", prov)
+    quality: dict = {"teacher_marked": True}
+    if total:
+        quality["ai_agreement"] = round(agree / total, 3)
+    if outcome.clpm is not None:
+        quality["clpm"] = outcome.clpm
+    return ScoringOutput("done", words, outcome, quality, {"total": 0.0}, "", prov)

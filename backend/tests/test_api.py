@@ -165,3 +165,40 @@ def test_archive_is_admin_only(client, seeded):
         },
     ).json()
     assert client.post(f"/api/passages/{created['id']}/archive").status_code == 403
+
+
+def test_spoken_letter_check_prefills_then_teacher_confirms(client, seeded):
+    login(client, seeded["teacher"].id)
+    student = seeded["students"][0]
+    passage = next(
+        p for p in client.get("/api/passages", params={"lang": "te", "level": "letter"}).json() if p["items"][0] == "అ"
+    )
+    # child: అ ఆ ఈ(for ఇ) ఈ ఉ, then stops
+    FakeSpeech.script = {"letters": ["అ", "ఆ", "ఈ", "ఈ", "ఉ"]}
+    try:
+        r = client.post(
+            "/api/assessments",
+            data={"student_id": student.id, "passage_id": passage["id"], "lang": "te", "consent": "true"},
+            files={"audio": ("clip.wav", _wav(10.0), "audio/wav")},
+        )
+        assert r.status_code == 201, r.text
+        aid = r.json()["id"]
+        for _ in range(50):
+            a = client.get(f"/api/assessments/{aid}").json()
+            if a["progress"] in {"suggested", "suggest_failed"}:
+                break
+            time.sleep(0.1)
+    finally:
+        FakeSpeech.script = {}
+    assert a["status"] == "draft" and a["progress"] == "suggested", a
+    sug = [w["mark"] for w in a["words"]]
+    assert sug[:5] == ["read", "read", "mispronounced", "read", "read"]
+    assert set(sug[5:]) == {"not_reached"}
+    assert a["words"][2]["heard"] == "ఈ" and a["words"][0]["start"] is not None
+    # the teacher agrees with everything but overrides letter 3
+    marks = ["correct", "correct", "incorrect", "correct", "correct"] + ["unmarked"] * (len(sug) - 5)
+    done = client.post(f"/api/assessments/{aid}/items", json={"marks": marks}).json()
+    assert done["status"] == "done"
+    assert done["result"]["quality"]["ai_agreement"] == 1.0
+    assert done["words"][2]["detail"]["ai_mark"] == "mispronounced"
+    assert client.get(f"/api/assessments/{aid}/snippet", params={"index": 0}).status_code == 200

@@ -108,6 +108,12 @@ class Emissions(Protocol):
         """Posterior over closed-set candidate texts for one span."""
         ...
 
+    def decode_candidates(
+        self, candidates: list[str], lang: str, switch_logprob: float = -2.0
+    ) -> list[tuple[int, float, float]]:
+        """Recognise the recording as a sequence of candidates: (index, start_s, end_s)."""
+        ...
+
 
 @runtime_checkable
 class Transcriber(Protocol):

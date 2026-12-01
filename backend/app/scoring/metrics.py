@@ -29,6 +29,7 @@ class Outcome:
     level: str
     suggestion: str | None
     coverage: float | None = None
+    clpm: float | None = None  # correct letters per minute (letter checks with a recording)
 
 
 def read_duration(words: list[ScoredWord], fallback: float, min_seconds: float = 1.0) -> float:
@@ -55,6 +56,9 @@ def compute_outcome(
 
     accuracy = round(len(correct) / len(attempted), 3) if attempted else 0.0
     wcpm = round(len(correct) / (duration / 60.0), 1) if mode == "oral_reading" else None
+    clpm = None
+    if mode == "item_check" and audio_duration > 0:
+        clpm = round(len(correct) / (duration / 60.0), 1)
 
     crit = content.levels.criteria(lang, level_attempted)
     passed = bool(attempted) and accuracy >= (crit.accuracy_min if crit else 0.8)
@@ -62,13 +66,15 @@ def compute_outcome(
         passed = wcpm >= crit.wcpm_min
 
     # A child who stops early has not shown they can read this level, however fluent the
-    # part they read was. Exempt readings cut off by the protocol's time limit.
+    # part they read was. Exempt readings cut off by the protocol's time limit. Applies to
+    # letter checks too: answering 2 of 10 letters correctly is not 100%.
     coverage: float | None = None
-    if mode != "item_check" and words:
+    if words:
         reached = sum(1 for w in words if w.mark != WordMark.not_reached.value)
         coverage = round(reached / len(words), 3)
-        time_limit = content.protocol.recording.max_seconds
-        timed_out = audio_duration >= time_limit - 1.0
+        rec = content.protocol.recording
+        time_limit = rec.item_check_max_seconds if mode == "item_check" else rec.max_seconds
+        timed_out = audio_duration > 0 and audio_duration >= time_limit - 1.0
         if passed and not timed_out and coverage < content.levels.scoring.min_coverage:
             passed = False
 
@@ -97,4 +103,5 @@ def compute_outcome(
         level,
         suggestion,
         coverage,
+        clpm,
     )

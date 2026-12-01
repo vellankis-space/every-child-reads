@@ -67,11 +67,29 @@ class FakeEmissions:
     def gop(self, word, lang, start_s, end_s):
         return self._score(word, start_s, end_s)
 
+    def _letter_segments(self) -> list[tuple[str | None, float, float]]:
+        said = self.script.get("letters", [])
+        step = self.duration / max(len(said), 1)
+        return [(x, round(i * step, 3), round((i + 1) * step, 3)) for i, x in enumerate(said)]
+
+    def decode_candidates(self, candidates, lang, switch_logprob=-2.0):
+        out = []
+        for said, a, b in self._letter_segments():
+            if said is None:
+                continue
+            idx = next((i for i, c in enumerate(candidates) if _norm(c) == _norm(said)), None)
+            if idx is not None:
+                out.append((idx, a, b))
+        return out
+
     def candidate_posteriors(self, candidates, lang, start_s, end_s):
-        said = self.script.get("_segment_letter", {}).get((round(start_s, 3), round(end_s, 3)))
+        said = next((x for x, a, b in self._letter_segments() if a < end_s and b > start_s), None)
+        unclear = self.script.get("unclear", [])
         if said is None:
             return [1.0 / max(len(candidates), 1)] * len(candidates)
-        return [0.97 if _norm(c) == _norm(said) else 0.03 / max(len(candidates) - 1, 1) for c in candidates]
+        hi = 0.5 if said in unclear else 0.97
+        rest = (1 - hi) / max(len(candidates) - 1, 1)
+        return [hi if _norm(c) == _norm(said) else rest for c in candidates]
 
 
 class FakeSpeech:

@@ -24,6 +24,7 @@ from .models import (
 )
 from .recommend.tarl import activity_for, group_for
 from .scoring import ScoringOutput, score_item_check, score_reading
+from .scoring.merge import ScoredWord
 from .speech.audio import load_wav
 from .speech.registry import get_registry
 from .text.tokenize import Token
@@ -150,6 +151,10 @@ def run_assessment_job(assessment_id: int) -> None:
             }
             _set_progress(db, assessment, mapping.get(stage, stage), stage)
 
+        if assessment.mode == "item_check":
+            _suggest_letter_marks(db, assessment, clip, content, registry)
+            return
+
         output = score_reading(
             clip,
             passage_tokens(passage),
@@ -182,14 +187,63 @@ def run_assessment_job(assessment_id: int) -> None:
         db.close()
 
 
+def _suggest_letter_marks(db: Session, assessment: Assessment, clip, content, registry) -> None:
+    """Spoken letter check: store the model's suggestion per letter as ``source="model"`` word
+    rows and hand the assessment back to the teacher (status stays ``draft``)."""
+    from .scoring.letters import score_letters
+
+    _set_progress(db, assessment, AssessmentStatus.aligning.value, "aligning")
+    try:
+        out = score_letters(
+            clip, passage_tokens(assessment.passage), lang=assessment.lang, content=content, registry=registry
+        )
+    except Exception as exc:  # the teacher can still mark by hand
+        log.exception("letter suggestions failed for %s", assessment.id)
+        assessment.status = AssessmentStatus.draft.value
+        assessment.progress = "suggest_failed"
+        assessment.error = str(exc)[:500]
+        db.commit()
+        return
+    for w in list(assessment.words):
+        db.delete(w)
+    db.flush()
+    for w in out.words:
+        db.add(
+            WordResult(
+                assessment_id=assessment.id,
+                index=w.index,
+                expected=w.expected,
+                heard=w.heard,
+                mark=w.mark,
+                start_s=w.start,
+                end_s=w.end,
+                score=w.score,
+                source="model",
+                detail={**w.detail, "suggestion": True},
+            )
+        )
+    assessment.status = AssessmentStatus.draft.value
+    assessment.progress = "suggested"
+    assessment.error = None
+    db.commit()
+    log.info("letter suggestions for %s: %s in %ss", assessment.id, out.quality.get("suggested"), out.latencies)
+
+
 def finalize_item_check(db: Session, assessment: Assessment, marks: list[str]) -> None:
     content = get_content()
+    ai = {
+        w.index: ScoredWord(w.index, w.expected, w.heard, w.mark, w.start_s, w.end_s, w.score, dict(w.detail or {}))
+        for w in assessment.words
+        if w.source == "model"
+    }
     output = score_item_check(
         passage_tokens(assessment.passage),
         marks,
         lang=assessment.lang,
         level=assessment.level_attempted,
         content=content,
+        ai=ai or None,
+        audio_duration=assessment.audio_duration_s or 0.0,
     )
     persist_output(db, assessment, output)
 

@@ -311,3 +311,98 @@ def best_gop(logp: np.ndarray, spellings: list[list[int]], blank: int) -> float:
 def best_loglik(logp: np.ndarray, spellings: list[list[int]], blank: int) -> float | None:
     vals = [v for v in (path_score(logp, t, blank) for t in spellings if t) if v is not None]
     return max(vals) if vals else None
+
+
+def decode_loop(
+    logp: np.ndarray,
+    candidates: list[list[int]],
+    blank: int,
+    *,
+    switch_logprob: float = -2.0,
+    garbage_logprob: float = -3.0,
+) -> list[tuple[int, int, int]]:
+    """Closed-vocabulary continuous decoding: explain the audio as a sequence of candidates
+    (each a token list), separated by silence (blank) or penalised garbage (anything else).
+
+    Returns ``(candidate index, first frame, end frame)`` per recognised candidate, in order.
+    Used for spoken letters, where open-vocabulary ASR is unreliable on isolated syllables."""
+    T, V = logp.shape
+    cands = [c for c in candidates if c]
+    idx_map = [i for i, c in enumerate(candidates) if c]
+    if T == 0 or not cands:
+        return []
+    # states: 0 = blank/silence, 1 = garbage, then per candidate: token states interleaved
+    # with optional inner blanks (tok0, b0, tok1, b1, ..., tokL-1)
+    labels: list[int] = [blank, V]  # V = garbage column
+    owner: list[int] = [-1, -1]
+    first: list[int] = []
+    last: list[int] = []
+    edges: list[tuple[int, int, float]] = []  # (to, from, cost)
+    for ci, toks in enumerate(cands):
+        base = len(labels)
+        states = []
+        for k, t in enumerate(toks):
+            states.append(len(labels))
+            labels.append(t)
+            owner.append(ci)
+            if k + 1 < len(toks):
+                states.append(len(labels))
+                labels.append(blank)
+                owner.append(ci)
+        first.append(base)
+        last.append(states[-1])
+        for a, b in zip(states, states[1:], strict=False):
+            edges.append((b, a, 0.0))  # tok -> inner blank, inner blank -> tok
+        tok_states = states[::2]
+        for a, b in zip(tok_states, tok_states[1:], strict=False):
+            if toks[tok_states.index(a)] != toks[tok_states.index(b)]:
+                edges.append((b, a, 0.0))  # tok -> next tok directly
+    for ci in range(len(cands)):
+        for src in (0, 1, *last):
+            edges.append((first[ci], src, switch_logprob))
+        edges.append((0, last[ci], 0.0))
+        edges.append((1, last[ci], 0.0))
+    edges += [(1, 0, 0.0), (0, 1, 0.0)]
+    S = len(labels)
+    preds: list[list[tuple[int, float]]] = [[(s, 0.0)] for s in range(S)]
+    for to, frm, cost in edges:
+        preds[to].append((frm, cost))
+    W = max(len(p) for p in preds)
+    P = np.full((S, W), S, dtype=np.int64)
+    C = np.zeros((S, W))
+    for s, ps in enumerate(preds):
+        for k, (frm, cost) in enumerate(ps):
+            P[s, k], C[s, k] = frm, cost
+    lab = np.array(labels)
+    E = _with_star(logp, garbage_logprob)[:, lab]
+    dp = np.full(S, NEG)
+    dp[[0, 1]] = E[0, [0, 1]]
+    dp[first] = E[0, first] + switch_logprob
+    bp = np.zeros((T, S), dtype=np.int32)
+    rows = np.arange(S)
+    for t in range(1, T):
+        cand = np.append(dp, NEG)[P] + C
+        arg = cand.argmax(axis=1)
+        bp[t] = P[rows, arg]
+        dp = cand[rows, arg] + E[t]
+    ends = [0, 1, *last]
+    state = ends[int(np.argmax(dp[ends]))]
+    path = np.empty(T, dtype=np.int64)
+    for t in range(T - 1, -1, -1):
+        path[t] = state
+        state = bp[t, state]
+    own = np.array(owner)[path]
+    first_set = set(first)
+    out: list[tuple[int, int, int]] = []
+    t = 0
+    while t < T:
+        if own[t] >= 0 and (t == 0 or own[t - 1] != own[t] or (path[t] in first_set and path[t - 1] != path[t])):
+            ci = own[t]
+            t1 = t + 1
+            while t1 < T and own[t1] == ci and not (path[t1] in first_set and path[t1 - 1] != path[t1]):
+                t1 += 1
+            out.append((idx_map[ci], t, t1))
+            t = t1
+        else:
+            t += 1
+    return out

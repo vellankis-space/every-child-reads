@@ -146,13 +146,16 @@ async def create_assessment(
         research_consent=research_consent,
         parent_assessment_id=parent_assessment_id,
         created_by=user.id,
-        status=AssessmentStatus.draft.value if passage.mode == Mode.item_check.value else AssessmentStatus.queued.value,
-        progress="draft" if passage.mode == Mode.item_check.value else "queued",
+        status=AssessmentStatus.queued.value,
+        progress="queued",
     )
+    is_items = passage.mode == Mode.item_check.value
+    if is_items and audio is None:  # tap-only letter check: straight to the teacher
+        a.status, a.progress = AssessmentStatus.draft.value, "draft"
     db.add(a)
     db.flush()
 
-    if passage.mode != Mode.item_check.value:
+    if audio is not None or not is_items:
         if audio is None:
             raise HTTPException(422, "audio is required for this passage")
         raw = await audio.read()
@@ -162,8 +165,11 @@ async def create_assessment(
             raise HTTPException(422, f"could not decode audio: {exc}") from exc
         if clip.duration < settings.min_audio_seconds:
             raise HTTPException(422, {"reason": "too_short", "seconds": round(clip.duration, 2)})
-        if clip.duration > settings.max_audio_seconds:
-            clip = clip.slice(0.0, settings.max_audio_seconds)
+        max_s = settings.max_audio_seconds
+        if is_items:
+            max_s = max(max_s, get_content().protocol.recording.item_check_max_seconds + 15)
+        if clip.duration > max_s:
+            clip = clip.slice(0.0, max_s)
         if clip.rms() < settings.silence_rms_threshold:
             raise HTTPException(422, {"reason": "silence", "rms": round(clip.rms(), 5)})
         path = settings.audio_dir / f"assessment_{a.id}.wav"
@@ -181,7 +187,7 @@ async def create_assessment(
         detail={"student_id": student.id, "passage_id": passage.id, "lang": lang, "mode": passage.mode},
     )
     db.commit()
-    if passage.mode != Mode.item_check.value:
+    if a.status == AssessmentStatus.queued.value:
         get_queue().submit(a.id)
     db.refresh(a)
     return assessment_json(a)

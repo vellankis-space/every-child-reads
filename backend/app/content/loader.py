@@ -170,6 +170,22 @@ class VariantsConfig(BaseModel):
     rules: list[dict[str, str]] = Field(default_factory=list)
 
 
+class LetterLangConfig(BaseModel):
+    confusables: list[list[str]] = Field(default_factory=list)
+    spoken: dict[str, list[str]] = Field(default_factory=dict)
+
+
+class LettersConfig(BaseModel):
+    version: str
+    conf_min: float = 0.6
+    switch_logprob: float = -2.0
+    te: LetterLangConfig = Field(default_factory=LetterLangConfig)
+    en: LetterLangConfig = Field(default_factory=LetterLangConfig)
+
+    def lang(self, lang: str) -> LetterLangConfig:
+        return self.te if lang == "te" else self.en
+
+
 class SpeechProfile(BaseModel):
     aligner: str | dict[str, str]  # one provider, or one per language
     asr: dict[str, str] = Field(default_factory=dict)
@@ -240,6 +256,7 @@ class ContentStore:
         self.variants_en = VariantRules.from_list(self.variants_en_cfg.rules)
         self.validation_raw: dict = _load_yaml(content_dir / "passage_validation.yaml")
         self.speech = SpeechConfig(**_load_yaml(content_dir / "speech.yaml"))
+        self.letters = LettersConfig(**_load_yaml(content_dir / "letters.yaml"))
 
     @property
     def validation_rules(self) -> dict:
@@ -255,6 +272,7 @@ class ContentStore:
                 f"patterns:{self.patterns['te'].version}/{self.patterns['en'].version}",
                 f"variants:{self.variants_cfg.version}/{self.variants_en_cfg.version}",
                 f"validation:{self.validation_raw.get('version', '?')}",
+                f"letters:{self.letters.version}",
             ]
         )
 

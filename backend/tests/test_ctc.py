@@ -64,3 +64,21 @@ def test_encode_pieces_prefers_fewest_pieces_and_drops_unknown_chars():
     vocab = {"▁": 0, "▁ka": 1, "k": 2, "a": 3, "ka": 4, "t": 5, "▁t": 6}
     assert encode_pieces("kat", vocab) == [1, 5]
     assert encode_pieces("t?a", vocab) == [6, 3]
+
+
+def test_decode_loop_reads_a_sequence_of_letters_with_silence_and_noise():
+    from app.speech.ctc import decode_loop
+
+    # tokens: 1="ka", 2="ga", 3="ta"; 5 = something outside the candidate set
+    frames = [None, 1, 1, None, None, 2, 2, None, 5, 5, 5, None, 3, None]
+    segs = decode_loop(_emissions(frames), [[1], [2], [3]], BLANK)
+    assert [c for c, _, _ in segs] == [0, 1, 2]
+    assert segs[0][1] == 1 and segs[2][1] == 12
+
+
+def test_decode_loop_splits_a_repeated_letter():
+    from app.speech.ctc import decode_loop
+
+    frames = [None, 1, 1, None, 1, 1, None]
+    segs = decode_loop(_emissions(frames), [[1], [2]], BLANK)
+    assert [c for c, _, _ in segs] == [0, 0]

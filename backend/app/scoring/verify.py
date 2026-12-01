@@ -86,14 +86,15 @@ def collect_evidence(
     hyp: list[TranscriptWord],
     prefix: PrefixAlignment,
     em: Emissions | None,
+    ht: list[tuple[float | None, float | None, str]],
     *,
     lang: str,
     variants: VariantRules | None,
     th: ScoringThresholds,
-) -> tuple[list[Evidence], list[tuple[float | None, float | None, str]]]:
+) -> list[Evidence]:
+    """``ht``: per heard word (start, end, source), from ``hyp_timings``."""
     n = len(norms)
     ev = [Evidence(i, events=list(prefix.events.get(i, []))) for i in range(n)]
-    ht = hyp_timings(hyp, em, lang, variants)
     last = prefix.last_reached
     spoken = [spoken_form(w, lang, variants) or w for w in norms]
 
@@ -162,7 +163,7 @@ def collect_evidence(
         if prev_end is not None and e.start - prev_end > th.hesitation_s and "hesitation" not in e.events:
             e.events.append("hesitation")
         prev_end = e.end if e.end is not None else prev_end
-    return ev, ht
+    return ev
 
 
 def aligner_only_evidence(spans: list, n: int) -> list[Evidence]:

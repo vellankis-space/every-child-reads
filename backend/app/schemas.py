@@ -41,7 +41,7 @@ class ItemMarksIn(BaseModel):
     @field_validator("marks")
     @classmethod
     def _valid(cls, v: list[str]) -> list[str]:
-        allowed = {"correct", "incorrect", "skipped"}
+        allowed = {"correct", "incorrect", "skipped", "unmarked"}
         bad = [m for m in v if m not in allowed]
         if bad:
             raise ValueError(f"invalid marks: {bad[:3]}")

@@ -1,0 +1,65 @@
+# Spoken letter assessment (letter-level item checks with a recording).
+# The child reads the numbered grid aloud; each spoken letter is recognised in a CLOSED set
+# (the grid's letters + letters easily confused with them), then the teacher confirms.
+#   confusables - groups of letters children (and recognisers) mix up; each grid letter
+#                 competes against the other members of its groups
+#   spoken      - how a letter may be said aloud (English: letter name or letter sound).
+#                 Telugu aksharas are read as written, so they need no entry.
+version: "2026.12.1"
+conf_min: 0.6          # below this posterior the suggestion is shown as "check" (uncertain)
+switch_logprob: -2.0   # cost of starting a new letter (discourages splitting one into two)
+te:
+  confusables:
+    - [అ, ఆ]
+    - [ఇ, ఈ]
+    - [ఉ, ఊ]
+    - [ఎ, ఏ, ఐ]
+    - [ఒ, ఓ, ఔ]
+    - [క, ఖ, గ, ఘ]
+    - [చ, ఛ, జ, ఝ]
+    - [ట, ఠ, డ, ఢ, ణ]
+    - [త, థ, ద, ధ, న]
+    - [ప, ఫ, బ, భ, మ]
+    - [ట, త]
+    - [డ, ద]
+    - [ణ, న]
+    - [ళ, ల]
+    - [శ, ష, స]
+    - [ర, ఱ]
+    - [క, కా, కి, కీ, కు, కూ, కె, కే, కై, కొ, కో, కౌ]
+en:
+  confusables:
+    - [b, d, p, q]
+    - [m, n, u, w]
+    - [i, l, j]
+    - [c, s, k]
+    - [f, v]
+    - [g, j]
+    - [e, a, i]
+  spoken:
+    a: [a, ay, ah]
+    b: [bee, buh]
+    c: [see, kuh]
+    d: [dee, duh]
+    e: [ee, eh]
+    f: [ef, fuh]
+    g: [gee, guh]
+    h: [aitch, huh]
+    i: [eye, ih]
+    j: [jay, juh]
+    k: [kay, kuh]
+    l: [el, luh]
+    m: [em, muh]
+    n: [en, nuh]
+    o: [oh, aw]
+    p: [pee, puh]
+    q: [cue, kwuh]
+    r: [ar, ruh]
+    s: [es, sss]
+    t: [tee, tuh]
+    u: [you, uh]
+    v: [vee, vuh]
+    w: [double you, wuh]
+    x: [ex, ks]
+    y: [why, yuh]
+    z: [zee, zed, zuh]

@@ -113,6 +113,16 @@ class CtcEmissions:
             f0, f1 = max(0, f0 - need // 2 - 1), min(self.logp.shape[0], f1 + need // 2 + 1)
         return round(ctc.best_gop(self.logp[f0:f1], spell, self.blank), 4)
 
+    def decode_candidates(
+        self, candidates: list[str], lang: str, switch_logprob: float = -2.0
+    ) -> list[tuple[int, float, float]]:
+        """Closed-set continuous recognition over the whole recording (spoken letters)."""
+        toks = [(self.spellings(c, lang) or [[]])[0] for c in candidates]
+        segs = ctc.decode_loop(
+            self.logp, toks, self.blank, switch_logprob=switch_logprob, garbage_logprob=self.star_logprob
+        )
+        return [(ci, round(f0 * self.frame_s, 3), round(f1 * self.frame_s, 3)) for ci, f0, f1 in segs]
+
     def candidate_posteriors(self, candidates: list[str], lang: str, start_s: float, end_s: float) -> list[float]:
         """Posterior over closed-set candidate texts for one span (softmax of forced log-liks)."""
         f0, f1 = self._frames(start_s, end_s)
