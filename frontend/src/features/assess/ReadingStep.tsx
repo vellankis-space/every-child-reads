@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 
 import { recorderSupport, WavRecorder } from "@/audio/recorder"
 import { ChunkyButton } from "@/components/ChunkyButton"
-import { GuidedPassage, NumberedItems } from "@/components/ReadingItems"
+import { NumberedItems } from "@/components/ReadingItems"
 import { LevelMeter } from "@/components/RecordRing"
 import { Button } from "@/components/ui/button"
 import type { Lang, Passage } from "@/lib/types"
@@ -109,7 +109,7 @@ export function ReadingStep({
 
   return (
     <div className="space-y-5 short:space-y-2">
-      <p className="text-center text-xs text-muted-foreground short:hidden">{t(isList ? "assess.orderHintList" : "assess.orderHintPassage")}</p>
+      {isList ? <p className="text-center text-xs text-muted-foreground short:hidden">{t("assess.orderHintList")}</p> : null}
       <div className="reading-surface" lang={lang} aria-live="off">
         {isList ? (
           <NumberedItems
@@ -121,7 +121,7 @@ export function ReadingStep({
             render={(it) => <span className="font-bold">{it}</span>}
           />
         ) : (
-          <GuidedPassage text={passage.text} lang={lang} active={pointer} onActive={setPointer} />
+          passage.text
         )}
       </div>
 

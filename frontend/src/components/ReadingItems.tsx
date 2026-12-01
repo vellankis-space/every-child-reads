@@ -2,26 +2,7 @@ import type { ReactNode } from "react"
 
 import { cn } from "@/lib/utils"
 
-/** Mirrors backend `text/normalize.py SENTENCE_END`: ., !, ?, danda/double danda, then closing quotes. */
-const SENTENCE_END = /[.!?।॥]+["'”’)\]]*$/u
-
-/** Split passage text into sentences the same way the backend tokeniser counts them. */
-export function splitSentences(text: string): string[] {
-  const words = text.normalize("NFC").replace(/\s+/g, " ").trim().split(" ").filter(Boolean)
-  const out: string[] = []
-  let cur: string[] = []
-  for (const w of words) {
-    cur.push(w)
-    if (SENTENCE_END.test(w)) {
-      out.push(cur.join(" "))
-      cur = []
-    }
-  }
-  if (cur.length) out.push(cur.join(" "))
-  return out
-}
-
-/** Small circled number shown before each item / sentence so the reading order is unambiguous. */
+/** Small circled number shown before each word / letter so the reading order is unambiguous. */
 export function OrderBadge({ n, active, className }: { n: number; active?: boolean; className?: string }) {
   return (
     <span
@@ -80,44 +61,6 @@ export function NumberedItems<T>({
           </li>
         )
       })}
-    </ol>
-  )
-}
-
-/**
- * Passage laid out one numbered sentence per line. Tapping a sentence moves the highlight
- * ("finger pointer") so the teacher can show the child where to continue.
- */
-export function GuidedPassage({
-  text,
-  lang,
-  active,
-  onActive,
-}: {
-  text: string
-  lang: string
-  active: number | null
-  onActive: (i: number | null) => void
-}) {
-  const sentences = splitSentences(text)
-  return (
-    <ol lang={lang} className="space-y-1">
-      {sentences.map((s, i) => (
-        <li key={i}>
-          <button
-            type="button"
-            onClick={() => onActive(active === i ? null : i)}
-            aria-current={active === i ? "step" : undefined}
-            className={cn(
-              "flex w-full items-start gap-2 rounded-xl px-1 text-left transition-colors",
-              active === i ? "bg-saffron/15 ring-2 ring-saffron/50" : active !== null && i < active ? "opacity-60" : "",
-            )}
-          >
-            <OrderBadge n={i + 1} active={active === i} className="mt-[0.55em]" />
-            <span className="min-w-0 flex-1 break-words">{s}</span>
-          </button>
-        </li>
-      ))}
     </ol>
   )
 }
