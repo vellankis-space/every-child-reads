@@ -1,7 +1,7 @@
 import { ArrowLeftIcon, MicIcon, SearchIcon } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Link, useParams } from "react-router"
+import { Link, useLocation, useParams } from "react-router"
 
 import { useClassStudents } from "@/api/hooks"
 import { LevelBadge } from "@/components/LevelBadge"
@@ -10,11 +10,13 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useBi } from "@/lib/i18n-helpers"
 
-export function ClassStudentsPage() {
+export function ClassStudentsPage({ classroomId: propId, hideBack = false }: { classroomId?: number; hideBack?: boolean }) {
   const { t } = useTranslation()
   const bi = useBi()
+  const location = useLocation() as { state?: { from?: string } }
   const { classroomId } = useParams()
-  const id = Number(classroomId)
+  const id = propId ?? Number(classroomId)
+  const backTo = location.state?.from ?? "/classes"
   const q = useClassStudents(Number.isFinite(id) ? id : null)
   const [search, setSearch] = useState("")
 
@@ -28,11 +30,13 @@ export function ClassStudentsPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <Button asChild variant="ghost" size="icon" aria-label={t("common.back")}>
-          <Link to="/classes">
-            <ArrowLeftIcon />
-          </Link>
-        </Button>
+        {!hideBack ? (
+          <Button asChild variant="ghost" size="icon" aria-label={t("common.back")}>
+            <Link to={backTo}>
+              <ArrowLeftIcon />
+            </Link>
+          </Button>
+        ) : null}
         <div className="min-w-0 flex-1">
           <h1 className="font-heading text-2xl font-extrabold">{classroom.label}</h1>
           <p className="truncate text-sm text-muted-foreground">

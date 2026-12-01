@@ -26,9 +26,10 @@ export function AppShell() {
   const official = OFFICIAL_ROLES.has(user.role)
 
   const tabs = [
-    { to: "/", icon: HomeIcon, label: t("nav.home"), end: true },
+    ...(official
+      ? [{ to: "/dashboard", icon: BarChart3Icon, label: t("nav.dashboard"), end: false }]
+      : [{ to: "/", icon: HomeIcon, label: t("nav.home"), end: true }]),
     { to: "/classes", icon: UsersIcon, label: t("nav.classes") },
-    ...(official ? [{ to: "/dashboard", icon: BarChart3Icon, label: t("nav.dashboard") }] : []),
     { to: "/assess", icon: MicIcon, label: t("nav.assess") },
     { to: "/passages", icon: BookOpenIcon, label: t("nav.passages") },
     { to: "/me", icon: UserIcon, label: t("nav.me") },

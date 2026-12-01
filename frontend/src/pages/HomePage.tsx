@@ -48,7 +48,8 @@ function TeacherHome({ user }: { user: Persona }) {
       <DemoBanner />
 
       <Link
-        to={`/assess?classroom=${classroom.id}`}
+        to={`/classes/${classroom.id}`}
+        state={{ from: "/" }}
         className="btn-chunky flex items-center justify-center gap-3 no-underline"
       >
         <MicIcon className="size-6" /> {t("home.startAssessment")}

@@ -6,7 +6,7 @@ import { useClassrooms } from "@/api/hooks"
 import { EmptyState, ErrorState, Loading } from "@/components/States"
 import { useBi } from "@/lib/i18n-helpers"
 
-export function ClassesPage() {
+export function ClassesPage({ hideTitle = false }: { hideTitle?: boolean }) {
   const { t } = useTranslation()
   const bi = useBi()
   const q = useClassrooms()
@@ -17,7 +17,7 @@ export function ClassesPage() {
   for (const c of rows) bySchool.set(c.school_id, [...(bySchool.get(c.school_id) ?? []), c])
   return (
     <div className="space-y-5">
-      <h1 className="font-heading text-2xl font-extrabold">{t("classes.title")}</h1>
+      {!hideTitle ? <h1 className="font-heading text-2xl font-extrabold">{t("classes.title")}</h1> : null}
       {rows.length === 0 ? <EmptyState title={t("classes.noClasses")} /> : null}
       {[...bySchool.entries()].map(([schoolId, list]) => (
         <section key={schoolId} className="space-y-2">
